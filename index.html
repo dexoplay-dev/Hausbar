@@ -46,7 +46,7 @@ async function cloud(){
   const mref=F.doc(db,'menu','main'), seen={};
   F.onSnapshot(mref,s=>{menu={off:[],own:[],...s.data()};render()},fail);
   const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
-    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){mine[i].done=s.data().done;render()}},fail)};
+    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}},fail)};
   if(!bar) mine.forEach(o=>watch(o.id));
   let stop;
   U.onAuthStateChanged(auth,u=>{logged=!!u; stop&&stop(); stop=null;
@@ -56,6 +56,7 @@ async function cloud(){
   return {
     add:async o=>{const r=await F.addDoc(F.collection(db,'orders'),o); watch(r.id); return r.id},
     done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).catch(fail),
+    rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     save:()=>F.setDoc(mref,menu).catch(fail),
     login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(fail)
   };
@@ -63,12 +64,13 @@ async function cloud(){
 function local(){
   const load=()=>{const n=JSON.parse(localStorage.getItem('orders')||'[]'); ding(n); orders=n;
     menu=JSON.parse(localStorage.getItem('menu')||'{"off":[],"own":[]}');
-    mine.forEach(m=>m.done=n.find(o=>o.id===m.id)?.done)};
+    mine.forEach(m=>{const o=n.find(o=>o.id===m.id);m.done=o?.done;m.rating=o?.rating})};
   const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
   logged=true; load(); addEventListener('storage',()=>{load();render()});
   return {
     add:async o=>{const id=Date.now()+'';orders.push({id,...o});put();return id},
     done:id=>{orders.find(o=>o.id===id).done=true;put();render()},
+    rate:(id,v)=>{orders.find(o=>o.id===id).rating=v;put();mine.find(m=>m.id===id).rating=v;render()},
     save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()}
   };
 }
@@ -79,6 +81,7 @@ function ding(n){
   if(!bar||!audio||!n.some(o=>!o.done&&!orders.some(x=>x.id===o.id))) return;
   const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
 }
+const R={3:'😍 Super',2:'🙂 Okay',1:'👎 Nicht meins'};
 const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
 
@@ -93,17 +96,21 @@ function render(){
 }
 function guestView(){
   return `<h1>🍹 Hausbar</h1><input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
-  +mine.slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b></div>`).join('')
+  +mine.slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<nav>Wie hat es geschmeckt?'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}" class="${o.rating===v?'p':''}">${R[v]}</button>`).join('')+'</nav>':''}</div>`).join('')
   +tabs([['Cocktail','Cocktails'],['Mocktail','Mocktails']],filter,'filter')+'<div class="g">'
   +all().filter(r=>r.k===filter&&!menu.off.includes(r.n)).map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
 }
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
-  let h='<h1>Bar</h1>'+tabs([['orders','Bestellungen'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
+  let h='<h1>Bar</h1>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
       return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}<button class="p f" data-done="${esc(o.id)}">Fertig</button></div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
+  } else if(tab==='history'){
+    const who={};
+    [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
+    h+=Object.values(who).map(l=>`<div class="c"><h3>${esc(l[0].name)} (${l.length})</h3><ul>`+l.map(o=>`<li>${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(o.drink)} · ${R[o.rating]||'noch nicht bewertet'}</li>`).join('')+'</ul></div>').join('')||'<p>Noch keine Bestellungen.</p>';
   } else if(tab==='menu'){
     h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
@@ -123,6 +130,7 @@ app.addEventListener('click',async e=>{
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
+  if(d.rate) api.rate(d.id,+d.rate);
   if(d.login) api.login(val('mail'),val('pw'));
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
   if(d.add){
