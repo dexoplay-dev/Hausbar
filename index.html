@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hausbar">
+<title>Hausbar</title>
+<style>
+:root{color-scheme:light dark}
+body{font:17px -apple-system,sans-serif;margin:0 auto;max-width:900px;padding:16px}
+h1{margin:.2em 0}
+input,button,textarea,select{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #8886}
+button{cursor:pointer}
+.p{background:#c2410c;color:#fff;border:0}
+.f{width:100%;box-sizing:border-box;margin:4px 0}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.c{border:1px solid #8886;border-radius:14px;padding:14px}
+.c h3{margin:0 0 6px}
+ul{padding-left:18px}
+.off{opacity:.4}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style></head><body>
+<div id="app">Lädt …</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+// ===== HIER EINTRAGEN (leer = Testmodus auf einem Gerät) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCmVE473AhXvmeU3vZAK0VfKgf2sqkdyOw",
+  authDomain: "hausbar-df2b4.firebaseapp.com",
+  projectId: "hausbar-df2b4",
+  storageBucket: "hausbar-df2b4.firebasestorage.app",
+  messagingSenderId: "192395960177",
+  appId: "1:192395960177:web:9b7609e0f54d946cb720d0"
+};
+// =============================================================
+const BASE=[{"n": "Lady Killer", "k": "Cocktail", "z": ["3 cl Gin", "1,5 cl Cointreau", "1,5 cl Apricot Brandy", "6 cl Maracujasaft", "6 cl Ananassaft"]}, {"n": "Big Ben", "k": "Cocktail", "z": ["5 cl Gin", "2 cl Zitronensaft", "4 cl Orangensaft", "1 cl Grenadine", "Bitter Lemon"]}, {"n": "Silver Moon", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Apricot Brandy", "6 cl Orangensaft"]}, {"n": "Mediteranée", "k": "Cocktail", "z": ["2 cl Gin", "2 cl Blue Curaçao", "Bitter Lemon"]}, {"n": "Coco Sunrise", "k": "Cocktail", "z": ["6 cl Malibu", "1 cl Grenadine", "10 cl Orangensaft"]}, {"n": "My Way", "k": "Cocktail", "z": ["3 cl Tequila", "2 cl Cointreau", "1 cl Zitronensaft", "1 Spritzer Blue Curaçao", "Bitter Lemon"]}, {"n": "Pina Colada", "k": "Cocktail", "z": ["4 cl brauner Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Pineapple Fizz", "k": "Cocktail", "z": ["5 cl weißer Rum", "3 cl Zitronensaft", "2 cl Zuckersirup", "6 cl Ananassaft", "Granini Zitrone"]}, {"n": "Mer du Sud", "k": "Cocktail", "z": ["4 cl Cointreau", "1 cl Blue Curaçao", "4 cl Ananassaft", "Ginger Ale"]}, {"n": "Bahia", "k": "Cocktail", "z": ["6 cl weißer Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Fire on Ice", "k": "Cocktail", "z": ["3 cl Cointreau", "2 cl brauner Rum", "2 cl Zitronensaft", "8 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Swimming Pool", "k": "Cocktail", "z": ["3 cl Vodka", "3 cl Blue Curaçao", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Mango Cooler", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Cointreau", "4 cl Orangensaft", "2 cl Zitronensaft", "4 cl Mangosaft", "Granini Orange"]}, {"n": "Coco Colada Spritz", "k": "Cocktail", "z": ["4 cl Bacardi Coconut", "50/50 Ananassaft & Wasser"]}, {"n": "Cocokiss", "k": "Cocktail", "z": ["4 cl Malibu", "2 cl weißer Rum", "1 cl Maracujasirup", "6 cl Orangensaft", "6 cl Ananassaft"]}, {"n": "Südsee", "k": "Cocktail", "z": ["4 cl Triple Sec Curaçao", "1 cl Blue Curaçao", "4 cl Ananassaft", "10 cl Ginger Ale"]}, {"n": "Tequila Sunrise", "k": "Cocktail", "z": ["6 cl Tequila", "10 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Planter's Punch", "k": "Cocktail", "z": ["1–2 cl Grenadine", "1 cl Zitronensaft", "3 cl Grapefruitsaft", "3 cl Orangensaft", "3 cl Ananassaft", "3 cl brauner Rum", "3 cl weißer Rum"]}, {"n": "Golden Gate Sling", "k": "Cocktail", "z": ["3 cl weißer Rum", "3 cl Cointreau", "3 cl Zitronensaft", "2 cl Grenadine", "Granini Orange"]}, {"n": "Springtime Cooler 1985", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Blue Curaçao", "6 cl Orangensaft", "3 cl Zitronensaft", "1 cl Zuckersirup"]}, {"n": "Turn off the Lights", "k": "Cocktail", "z": ["2 cl brauner Rum", "2 cl Vodka", "2 cl Tequila", "1 cl Triple Sec Curaçao", "10 cl Orangensaft", "Einige Tropfen Grenadine"]}, {"n": "Long Island Ice Tea", "k": "Cocktail", "z": ["2 cl Vodka", "2 cl Tequila", "2 cl Bacardi", "2 cl Gin", "3 cl Zitronensaft", "2 cl Zuckersirup", "Cola"]}, {"n": "Barbados Sunrise", "k": "Cocktail", "z": ["6 cl brauner Rum", "3 cl Limettensaft", "6 cl Orangensaft", "5 cl Maracujanektar", "obenauf: 2 cl Grenadine"]}, {"n": "Bahama Mama", "k": "Cocktail", "z": ["3 cl brauner Rum", "3 cl weißer Rum", "6 cl Orangensaft", "2 cl Kokossirup", "2 cl Zitronensaft", "1 cl Grenadine"]}, {"n": "Sunset in Bora Bora", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Red Orange", "1 BL Grenadine", "6 cl Maracujanektar", "7 cl Orangensaft"]}, {"n": "Green Wonder", "k": "Cocktail", "z": ["3 cl Apricot Brandy", "2 cl Blue Curaçao", "2 cl Limettensaft", "6 cl Orangensaft", "6 cl Maracujasaft"]}, {"n": "Sunset in Maui", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Triple Sec", "1 BL Grenadine", "6 cl Maracujasaft", "7 cl Orangensaft"]}, {"n": "Californian", "k": "Mocktail", "z": ["2 cl Mangosirup", "2 cl Limettensirup", "8 cl Grapefruitsaft", "8 cl Orangensaft"]}, {"n": "Pussy Foot", "k": "Mocktail", "z": ["2 cl Grenadine", "6 cl Ananassaft", "6 cl Orangensaft", "6 cl Grapefruitsaft"]}, {"n": "Fruit Punch", "k": "Mocktail", "z": ["2 cl Grenadine", "4 cl Maracujasaft", "4 cl Ananassaft", "4 cl Orangensaft", "4 cl Grapefruitsaft"]}, {"n": "Virgin Colada", "k": "Mocktail", "z": ["2 cl Kokossirup", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Blaue Nuss", "k": "Mocktail", "z": ["1 cl Blue Curaçao (alkoholfrei!)", "2 cl Kokossirup", "2 cl Zitronensaft", "12 cl Ananassaft"]}, {"n": "Trinidad", "k": "Mocktail", "z": ["1 cl Grenadine", "8 cl Ananassaft", "8 cl Orangensaft", "4 cl Kokossirup"]}, {"n": "Florida", "k": "Mocktail", "z": ["2 cl Grenadine", "2 cl Zitronensaft", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Virgin Swimming Pool", "k": "Mocktail", "z": ["2 cl Kokossirup", "2 cl Blue Curaçao (alkoholfrei!)", "14 cl Ananassaft"]}, {"n": "Softie", "k": "Mocktail", "z": ["4 cl Zitronensaft", "4 cl Orangensaft", "4 cl Maracujasirup", "Granini Limette-Zitrone oder Granini Orange"]}, {"n": "Blue Boat", "k": "Mocktail", "z": ["4 cl Blue Curaçao (alkoholfrei!)", "2 cl Zitronensaft", "4 cl Orangensaft", "Granini Limette-Zitrone"]}, {"n": "Florida Sun", "k": "Mocktail", "z": ["2 cl Zitronensaft", "5 cl Orangensaft", "5 cl Ananassaft", "5 cl Grapefruitsaft", "2 cl Maracujasirup"]}, {"n": "Mango Lady", "k": "Mocktail", "z": ["2 cl Mangosirup", "8 cl Orangensaft", "Bitter Lemon"]}, {"n": "Snake River", "k": "Mocktail", "z": ["2 cl Maracujasirup", "6 cl Grapefruitsaft", "Bitter Lemon"]}];
+const app=document.getElementById('app'), bar=location.hash==='#bar';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', logged=false, api;
+let mine=JSON.parse(localStorage.getItem('mine')||'[]');
+const all=()=>[...BASE,...menu.own];
+
+async function cloud(){
+  const v='https://www.gstatic.com/firebasejs/12.0.0/';
+  const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(v+'firebase-'+m+'.js')));
+  const a=A.initializeApp(firebaseConfig), db=F.getFirestore(a), auth=U.getAuth(a);
+  const mref=F.doc(db,'menu','main'), seen={};
+  F.onSnapshot(mref,s=>{menu={off:[],own:[],...s.data()};render()},fail);
+  const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
+    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){mine[i].done=s.data().done;render()}},fail)};
+  if(!bar) mine.forEach(o=>watch(o.id));
+  let stop;
+  U.onAuthStateChanged(auth,u=>{logged=!!u; stop&&stop(); stop=null;
+    if(u&&bar) stop=F.onSnapshot(F.collection(db,'orders'),s=>{
+      const n=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>x.t-y.t); ding(n); orders=n; render()},fail);
+    render()});
+  return {
+    add:async o=>{const r=await F.addDoc(F.collection(db,'orders'),o); watch(r.id); return r.id},
+    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).catch(fail),
+    save:()=>F.setDoc(mref,menu).catch(fail),
+    login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(fail)
+  };
+}
+function local(){
+  const load=()=>{const n=JSON.parse(localStorage.getItem('orders')||'[]'); ding(n); orders=n;
+    menu=JSON.parse(localStorage.getItem('menu')||'{"off":[],"own":[]}');
+    mine.forEach(m=>m.done=n.find(o=>o.id===m.id)?.done)};
+  const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
+  logged=true; load(); addEventListener('storage',()=>{load();render()});
+  return {
+    add:async o=>{const id=Date.now()+'';orders.push({id,...o});put();return id},
+    done:id=>{orders.find(o=>o.id===id).done=true;put();render()},
+    save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()}
+  };
+}
+function fail(e){alert('Das hat nicht geklappt: '+e.message)}
+let audio;
+addEventListener('click',()=>{audio||=new AudioContext(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
+function ding(n){
+  if(!bar||!audio||!n.some(o=>!o.done&&!orders.some(x=>x.id===o.id))) return;
+  const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
+}
+const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
+const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
+
+function render(){
+  const a=document.activeElement, keep=a?.id&&{id:a.id};
+  const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]').forEach(e=>vals[e.id]=e.value);
+  app.innerHTML=bar?barView():guestView();
+  for(const id in vals){const e=document.getElementById(id); if(e)e.value=vals[id]}
+  if(keep) document.getElementById(keep.id)?.focus();
+  const q=document.getElementById('qr');
+  if(q&&window.QRCode) new QRCode(q,{text:location.href.split('#')[0],width:220,height:220});
+}
+function guestView(){
+  return `<h1>🍹 Hausbar</h1><input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
+  +mine.slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b></div>`).join('')
+  +tabs([['Cocktail','Cocktails'],['Mocktail','Mocktails']],filter,'filter')+'<div class="g">'
+  +all().filter(r=>r.k===filter&&!menu.off.includes(r.n)).map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+}
+function barView(){
+  if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
+  let h='<h1>Bar</h1>'+tabs([['orders','Bestellungen'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
+  if(tab==='orders'){
+    const open=orders.filter(o=>!o.done);
+    h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
+      return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}<button class="p f" data-done="${esc(o.id)}">Fertig</button></div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
+  } else if(tab==='menu'){
+    h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
+    +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
+  } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  return h;
+}
+app.addEventListener('click',async e=>{
+  const d=e.target.closest('button')?.dataset; if(!d) return;
+  const val=id=>document.getElementById(id).value.trim();
+  if(d.filter){filter=d.filter;render()}
+  if(d.tab){tab=d.tab;render()}
+  if(d.order){
+    const name=val('name').slice(0,30); if(!name) return alert('Bitte zuerst deinen Namen eingeben.');
+    if(!confirm(d.order+' bestellen?')) return;
+    localStorage.setItem('name',name);
+    try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
+      mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
+  }
+  if(d.done) api.done(d.done);
+  if(d.login) api.login(val('mail'),val('pw'));
+  if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
+  if(d.add){
+    const n=val('rn'), z=val('rz').split('\n').filter(Boolean);
+    if(!n||!z.length||all().some(r=>r.n===n)) return alert('Bitte neuen Namen und Zutaten eingeben.');
+    menu.own.push({n,k:val('rk'),z}); api.save(); document.getElementById('rn').value=document.getElementById('rz').value=''; render();
+  }
+});
+addEventListener('hashchange',()=>location.reload());
+api=firebaseConfig?await cloud():local(); render();
+</script></body></html>
