@@ -1,8 +1,8 @@
 {
- "id": "./?bar",
+ "id": "./bar.html",
  "name": "Hausbar Bar",
  "short_name": "Hausbar Bar",
- "start_url": "./#bar",
+ "start_url": "./bar.html",
  "scope": "./",
  "display": "standalone",
  "background_color": "#f7f4ef",
