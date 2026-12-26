@@ -112,6 +112,12 @@ dialog p:focus{outline:none}
 [open] .wer::after{content:' ▴'}
 .who{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;overflow-wrap:anywhere}
 .who .mine{font-weight:600}
+:root[data-style="speakeasy"]{color-scheme:dark;--bg:#12100e;--fg:#efe6d2;--card:#1d1a16;--line:#c9a75a;--acc:#c9a75a;--on:#171309;--soft:#3a3122}
+[data-style="speakeasy"] h1,[data-style="speakeasy"] h3{color:#c9a75a;font-family:Georgia,serif;letter-spacing:.02em}
+[data-style="speakeasy"] :is(.c,.c .p){border-radius:4px}
+[data-style="speakeasy"] .g .c::after{content:none}
+[data-style="speakeasy"] .g .c h3,[data-style="speakeasy"] .head{padding-right:0}
+[data-style="speakeasy"] .heart.on{color:#ff5a64}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
@@ -213,12 +219,21 @@ const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' ')
 const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
 
-const STYLES={'':'Standard',tanne:'🎄 Tannengrün',nacht:'✨ Winternacht',zucker:'🎅 Zuckerstange'};
+const STYLES={'':'Standard',tanne:'🎄 Tannengrün',nacht:'✨ Winternacht',zucker:'🎅 Zuckerstange',speakeasy:'🍸 Speakeasy 1920'};
 let decoFor=null;
 function deco(style){
   if(style===decoFor) return; decoFor=style;
   const set=(id,h)=>document.getElementById(id).innerHTML=h;
   if(!style){set('deco','');set('foot','');set('snow','');return}
+  if(style==='speakeasy'){
+    // Art-déco-Strahlenkranz oben, schmale Zierlinie unten, kein Schnee
+    let g='';
+    for(let i=0;i<9;i++) g+=`<path d="M200 86L${20+i*45} 6"/>`;
+    g+='<path d="M170 86A30 30 0 0 1 230 86M148 86A52 52 0 0 1 252 86M0 85H400"/>';
+    set('deco',`<svg viewBox="0 0 400 88" fill="none" stroke="#c9a75a" stroke-width="2">${g}</svg>`);
+    set('foot','<svg viewBox="0 0 400 30" fill="none" stroke="#c9a75a" stroke-width="2"><path d="M20 15H165M235 15H380M200 3l12 12-12 12-12-12zM172 15l8-8 8 8-8 8zM212 15l8-8 8 8-8 8z"/></svg>');
+    set('snow','');return;
+  }
   const balls={tanne:['#a5141c','#c9a227'],nacht:['#e8c466','#cfd8e3'],zucker:['#c0101c','#2f7d45']}[style];
   // Girlande: Tannenzweige entlang zweier Bögen, mit Lichtern und Kugeln
   const y=x=>16+22*Math.sin(Math.PI*((x%200)/200));
