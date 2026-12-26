@@ -79,7 +79,11 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
 .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
 .nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
-.addphoto{display:block;align-self:center;font-size:14px;min-height:44px;padding:6px 14px;margin:0 auto 18px;border-radius:22px}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.head h3{margin:0}
+[data-style] .g .c .head h3{padding-right:0}
+[data-style] .head{padding-right:52px}
+.addphoto{flex-shrink:0;width:34px;height:34px;min-height:0;padding:0;font-size:15px;border-radius:17px}
 #crop{width:min(460px,calc(100vw - 24px));padding:16px}
 #crop canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:move}
 #crop input{width:100%;margin:8px 0 14px;padding:0;min-height:44px}
@@ -282,7 +286,7 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${img(r.n)}${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}">📷 Foto hinzufügen</button>`}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="my"></p>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
