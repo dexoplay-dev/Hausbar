@@ -88,7 +88,7 @@ function ding(n){
 const R={3:'😍 Super',2:'🙂 Okay',1:'👎 Nicht meins'};
 const S={'':'Alle',gin:'Gin',rum:'Rum|Bacardi',vodka:'Vodka',tequila:'Tequila',malibu:'Malibu',orange:'Cointreau|Triple Sec'};
 const SL={...S,rum:'Rum',orange:'Cointreau / Triple Sec'};
-let spirit='';
+let spirit='', onlyMine=false;
 const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' '));
 const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
@@ -105,10 +105,21 @@ function render(){
 }
 function search(){
   const words=(document.getElementById('q')?.value||'').toLowerCase().split(/\s+/).filter(Boolean);
-  app.querySelectorAll('[data-s]').forEach(e=>e.hidden=!words.every(w=>e.dataset.s.toLowerCase().includes(w)));
+  const me=(document.getElementById('name')?.value||'').trim().toLowerCase();
+  const own=orders.filter(o=>me&&o.name.trim().toLowerCase()===me).sort((a,b)=>a.t-b.t);
+  app.querySelectorAll('[data-s]').forEach(e=>{
+    let hide=!words.every(w=>e.dataset.s.toLowerCase().includes(w));
+    const drink=e.querySelector('[data-order]')?.dataset.order;
+    if(drink){
+      const hits=own.filter(o=>o.drink===drink), rated=hits.filter(o=>o.rating).pop();
+      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt · ${rated?R[rated.rating]:'noch nicht bewertet'}`:'';
+      if(onlyMine&&!hits.length) hide=true;
+    }
+    e.hidden=hide;
+  });
   app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
 }
-app.addEventListener('input',e=>{if(e.target.id==='q')search()});
+app.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='name')search()});
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -118,8 +129,8 @@ function guestView(){
   return `<h1>🍹 Hausbar</h1><input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
   +mine.filter(o=>!o.rating).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<nav>Wie hat es geschmeckt?'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}" class="${o.rating===v?'p':''}">${R[v]}</button>`).join('')+'</nav>':''}</div>`).join('')
   +'<input id="q" type="search" class="f" placeholder="🔍 Suchen: Drink oder Zutat">'
-  +tabs([['Cocktail','Cocktails'],['Mocktail','Mocktails'],['history','Verlauf']],filter,'filter')+(filter==='history'?historyView(false):(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')+'<div class="g">'
-  +all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>');
+  +tabs([['Cocktail','Cocktails'],['Mocktail','Mocktails'],['history','Verlauf']],filter,'filter')+(filter==='history'?historyView(false):(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')+`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav><div class="g">`
+  +all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>');
 }
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
@@ -140,6 +151,7 @@ app.addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset; if(!d) return;
   const val=id=>document.getElementById(id).value.trim();
   if(d.spirit!==undefined){spirit=d.spirit;render()}
+  if(d.mine){onlyMine=!onlyMine;render()}
   if(d.filter){filter=d.filter;render()}
   if(d.tab){tab=d.tab;render()}
   if(d.order){
