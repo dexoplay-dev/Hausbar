@@ -5,10 +5,10 @@
 <meta name="apple-mobile-web-app-title" content="Hausbar">
 <title>Hausbar</title>
 <link rel="manifest" id="mf" href="manifest.webmanifest">
-<script>if(location.hash==='#bar')document.getElementById('mf').href='manifest-bar.webmanifest'</script>
 <meta name="theme-color" content="#9a3412">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link id="ti" rel="apple-touch-icon" href="icon-192.png">
+<script>if(location.hash==='#bar'){mf.href='manifest-bar.webmanifest';ti.href='icon-bar-192.png';document.title='Hausbar Bar';document.querySelector('[name=apple-mobile-web-app-title]').content='Hausbar Bar'}</script>
 <style>
 :root{color-scheme:light}
 body{font:17px system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
