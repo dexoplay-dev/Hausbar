@@ -103,10 +103,17 @@ dialog p:focus{outline:none}
 .fav:empty{display:none}
 .heart{font-size:20px;line-height:1}
 .heart.on{color:#c0101c}
+#toast{position:fixed;z-index:20;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#1f1b16;color:#fff;border-radius:14px;padding:16px;font-weight:600;box-shadow:0 8px 30px #0006}
+.ratings p{margin:0 0 6px;font-weight:600;font-size:15px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:15px;margin-bottom:6px}
+.chip{display:flex;justify-content:space-between;gap:6px;padding:6px 10px;border-radius:10px;background:#8882;overflow-wrap:anywhere}
+.chip.mine{background:#2f9e4433}
+summary{cursor:pointer;padding:10px 0}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
 <dialog id="edit"><p tabindex="-1" autofocus></p><select class="f" aria-label="Art"><option>Cocktail</option><option>Mocktail</option></select><textarea class="f" rows="8" aria-label="Zutaten, eine pro Zeile"></textarea><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
+<div id="toast" role="status" hidden></div>
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
 <input id="file" type="file" accept="image/*" hidden>
@@ -141,7 +148,7 @@ async function cloud(){
   F.onSnapshot(F.collection(db,'favorites'),s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data());render()},e=>console.log(e.message));
   const pref=n=>F.doc(db,'photos',encodeURIComponent(n));
   const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
-    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
+    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
     else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},fail)};
   if(!bar) mine.forEach(o=>watch(o.id));
   let stop;
@@ -166,7 +173,7 @@ function local(){
     photos=JSON.parse(localStorage.getItem('photos')||'{}');
     favs=JSON.parse(localStorage.getItem('favs')||'{}');
     mine=mine.filter(m=>n.some(o=>o.id===m.id));
-    mine.forEach(m=>{const o=n.find(o=>o.id===m.id);m.done=o?.done;m.rating=o?.rating})};
+    mine.forEach(m=>{const o=n.find(o=>o.id===m.id);ready(m,o?.done);m.done=o?.done;m.rating=o?.rating})};
   const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
   logged=true; load(); addEventListener('storage',()=>{load();render()});
   return {
@@ -187,10 +194,13 @@ function ask(text,ok='OK',cancel=true){
 }
 function fail(e){alert('Das hat nicht geklappt: '+e.message)}
 let audio;
-addEventListener('click',()=>{audio||=new AudioContext(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
+addEventListener('click',()=>{audio||=new AudioContext(); audio.resume(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
+let loaded=false;
 function ding(n){
-  if(!bar||!audio||!n.some(o=>!o.done&&!orders.some(x=>x.id===o.id))) return;
-  const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
+  if(!bar) return;
+  const neu=n.filter(o=>!o.done&&!orders.some(x=>x.id===o.id));
+  if(loaded&&neu.length) notify('🍸 Neue Bestellung: '+neu.map(o=>o.drink+' für '+o.name).join(', '));
+  loaded=true;
 }
 const R={3:'😍 Super',2:'🙂 Okay',1:'👎 Nicht meins'};
 const S={'':'Alle',gin:'Gin',rum:'Rum|Bacardi',vodka:'Vodka',tequila:'Tequila',malibu:'Malibu',orange:'Cointreau|Triple Sec'};
@@ -254,6 +264,7 @@ function search(){
       const h=e.querySelector('.heart'), isFav=!!me&&favs[favId(me)]?.drink===drink;
       h.textContent=isFav?'♥':'♡'; h.classList.toggle('on',isFav);
       h.setAttribute('aria-label',(isFav?'Nicht mehr ':'Als ')+'Lieblingsdrink: '+drink); h.setAttribute('aria-pressed',isFav);
+      showRatings(e.querySelector('.ratings'),orders.filter(o=>o.drink===drink&&o.rating),me);
       e.querySelector('.total').textContent=total?`🍸 Insgesamt ${total}× bestellt`:'';
       e.querySelector('.my').textContent=hits.length?`✓ Du ${hits.length}×: ${[3,2,1,0].map(v=>{const c=hits.filter(o=>(o.rating||0)===v).length;return c?c+'× '+(R[v]||'noch offen'):''}).filter(Boolean).join(' · ')}`:'';
       if(onlyMine&&!hits.length) hide=true;
@@ -308,6 +319,35 @@ function editRecipe(name){
   },{once:true});
 }
 const favId=name=>'n_'+encodeURIComponent(name.trim().toLowerCase().slice(0,30));
+const EMO={3:'😍',2:'🙂',1:'👎'};
+function showRatings(box,list,me){
+  if(!list.length){box.innerHTML='';return}
+  const who={};
+  list.forEach(o=>{const k=o.name.trim().toLowerCase(); (who[k]||={name:o.name,e:''}).e+=EMO[o.rating]||''});
+  const chips=Object.entries(who).map(([k,p])=>`<span class="chip ${k===me?'mine':''}"><span>${esc(p.name)}</span><span>${p.e}</span></span>`).join('');
+  const sum=[3,2,1].map(v=>`${EMO[v]} ${list.filter(o=>o.rating===v).length}`).join(' &nbsp; ');
+  const open=box.querySelector('details')?.open;
+  box.innerHTML=`<p>${sum}</p>`+(Object.keys(who).length>8?`<details ${open?'open':''}><summary>Alle ${Object.keys(who).length} Gäste anzeigen</summary><div class="chips">${chips}</div></details>`:`<div class="chips">${chips}</div>`);
+}
+// Meldungen: Banner, Ton und (falls erlaubt) Systemmitteilung
+const sw=navigator.serviceWorker;
+if(sw&&location.protocol.startsWith('http')) sw.register('sw.js').catch(()=>{});
+function beep(){
+  if(!audio) return;
+  const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
+}
+let toastTimer;
+function notify(text){
+  const t=document.getElementById('toast'); t.textContent=text; t.hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,10000);
+  beep(); navigator.vibrate?.(200);
+  if(window.Notification&&Notification.permission==='granted')
+    sw?.ready.then(r=>r.showNotification('Hausbar',{body:text,icon:'icon-192.png'})).catch(()=>{});
+}
+const bell=()=>window.Notification&&sw&&Notification.permission==='default'?'<button class="f" data-bell="1">🔔 Benachrichtigungen einschalten</button>':'';
+function ready(m,done){
+  if(done&&!m.done){notify('✅ Dein '+m.drink+' ist fertig, bitte abholen.'); m.done=true; localStorage.setItem('mine',JSON.stringify(mine))}
+}
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -318,6 +358,7 @@ function stylePicker(){
   return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
+document.getElementById('toast').addEventListener('click',e=>e.target.hidden=true);
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
   api.login(f.username.value.trim(),f.password.value);
@@ -333,15 +374,15 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p><p class="total"></p><p class="my"></p>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
-  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p><p class="total"></p><p class="my"></p><div class="ratings"></div>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
 }
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
-  let h='<h1>Bar</h1><label class="mystyle">🎨 Style für alle <select data-barstyle>'
+  let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
@@ -373,6 +414,7 @@ app.addEventListener('click',async e=>{
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
+  if(d.bell){await Notification.requestPermission(); render(); if(Notification.permission==='granted') notify('🔔 Benachrichtigungen sind an.')}
   if(d.fav){
     const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
     const id=favId(name), old=favs[id]?.drink;
