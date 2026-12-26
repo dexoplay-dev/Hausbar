@@ -303,6 +303,10 @@ function stylePicker(){
   return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
+app.addEventListener('submit',e=>{
+  e.preventDefault(); const f=e.target.elements;
+  api.login(f.username.value.trim(),f.password.value);
+});
 app.addEventListener('change',e=>{
   if(e.target.matches('[data-barstyle]')){menu.style=e.target.value;api.save();render();return}
   if(!e.target.matches('[data-mystyle]')) return;
@@ -321,7 +325,7 @@ function guestView(){
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
 }
 function barView(){
-  if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
+  if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
   let h='<h1>Bar</h1><label class="mystyle">🎨 Style für alle <select data-barstyle>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
@@ -359,7 +363,6 @@ app.addEventListener('click',async e=>{
   if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
   if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
   if(d.rate) api.rate(d.id,+d.rate);
-  if(d.login) api.login(val('mail'),val('pw'));
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
   if(d.add){
     const n=val('rn'), z=val('rz').split('\n').filter(Boolean);
