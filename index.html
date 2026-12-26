@@ -92,6 +92,8 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #edit form:last-child button{width:100%}
 #edit form:has([hidden]){display:none}
 dialog p:focus{outline:none}
+.total{margin:0 0 6px;font-size:14px;opacity:.8}
+.total:empty{display:none}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
@@ -232,7 +234,9 @@ function search(){
     const drink=e.querySelector('[data-order]')?.dataset.order;
     if(drink){
       const hits=own.filter(o=>o.drink===drink);
-      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt: ${[3,2,1,0].map(v=>{const c=hits.filter(o=>(o.rating||0)===v).length;return c?c+'× '+(R[v]||'noch offen'):''}).filter(Boolean).join(' · ')}`:'';
+      const total=orders.filter(o=>o.drink===drink).length;
+      e.querySelector('.total').textContent=total?`🍸 Insgesamt ${total}× bestellt`:'';
+      e.querySelector('.my').textContent=hits.length?`✓ Du ${hits.length}×: ${[3,2,1,0].map(v=>{const c=hits.filter(o=>(o.rating||0)===v).length;return c?c+'× '+(R[v]||'noch offen'):''}).filter(Boolean).join(' · ')}`:'';
       if(onlyMine&&!hits.length) hide=true;
     }
     e.hidden=hide;
@@ -304,7 +308,7 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="my"></p>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="total"></p><p class="my"></p>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
