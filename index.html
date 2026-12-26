@@ -79,8 +79,14 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
 .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
 .nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
+.addphoto{display:block;align-self:center;font-size:14px;min-height:44px;padding:6px 14px;margin:0 auto 18px;border-radius:22px}
+#crop{width:min(460px,calc(100vw - 24px));padding:16px}
+#crop canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:move}
+#crop input{width:100%;margin:8px 0 14px;padding:0;min-height:44px}
+#crop p{margin:0 0 10px;font-size:16px}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
+<dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
 <input id="file" type="file" accept="image/*" hidden>
@@ -226,21 +232,33 @@ function search(){
 }
 app.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='name')search()});
 const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
-// Mittig auf 16:9 zuschneiden und auf 800 x 450 verkleinern
-async function shrink(file){
+// Ausschnitt wählen: Bild ziehen und zoomen, Ergebnis 800 x 450
+async function crop(file){
   const url=URL.createObjectURL(file), i=new Image(); i.src=url; await i.decode();
-  const c=document.createElement('canvas'); c.width=800; c.height=450;
-  const k=Math.max(800/i.naturalWidth,450/i.naturalHeight), w=i.naturalWidth*k, h=i.naturalHeight*k;
-  c.getContext('2d').drawImage(i,(800-w)/2,(450-h)/2,w,h); URL.revokeObjectURL(url);
-  return c.toDataURL('image/jpeg',.75);
+  const d=document.getElementById('crop'), c=d.querySelector('canvas'), z=d.querySelector('input'), x2=c.getContext('2d');
+  const base=Math.max(800/i.naturalWidth,450/i.naturalHeight);
+  let k=base, x=(800-i.naturalWidth*k)/2, y=(450-i.naturalHeight*k)/2, last=null;
+  const draw=()=>{x=Math.min(0,Math.max(800-i.naturalWidth*k,x)); y=Math.min(0,Math.max(450-i.naturalHeight*k,y));
+    x2.drawImage(i,x,y,i.naturalWidth*k,i.naturalHeight*k)};
+  z.value=1; z.oninput=()=>{const n=base*z.value; x=400-(400-x)*n/k; y=225-(225-y)*n/k; k=n; draw()};
+  c.onpointerdown=e=>{last=e; c.setPointerCapture(e.pointerId)};
+  c.onpointermove=e=>{if(!last)return; const f=800/c.clientWidth; x+=(e.clientX-last.clientX)*f; y+=(e.clientY-last.clientY)*f; last=e; draw()};
+  c.onpointerup=c.onpointercancel=()=>last=null;
+  d.querySelector('p').textContent='Bild zum Verschieben ziehen, unten zoomen.'+(bar?'':' Alle mit dem Link können das Foto sehen.');
+  draw(); d.returnValue=''; d.showModal();
+  await new Promise(r=>d.addEventListener('close',r,{once:true}));
+  URL.revokeObjectURL(url);
+  if(d.returnValue!=='ok') return null;
+  let q=.75, data=c.toDataURL('image/jpeg',q);
+  while(data.length>=290000&&q>.3) data=c.toDataURL('image/jpeg',q-=.1);
+  return data;
 }
 document.getElementById('file').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!photoFor) return;
   const n=photoFor;
   try{
-    const data=await shrink(f);
-    if(!bar&&!await ask('Foto für „'+n+'“ hochladen? Alle mit dem Link können es sehen.','Hochladen')) return;
-    await api.photo(n,data);
+    const data=await crop(f);
+    if(data) await api.photo(n,data);
   }catch(x){fail(x)}
 });
 function historyView(del){
@@ -264,7 +282,7 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${img(r.n)}${list(r)}${photos[r.n]?'':`<button class="f" data-shoot="${esc(r.n)}">📷 Foto hinzufügen</button>`}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${img(r.n)}${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}">📷 Foto hinzufügen</button>`}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
@@ -273,17 +291,18 @@ function guestView(){
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
   let h='<h1>Bar</h1><label class="mystyle">🎨 Style für alle <select data-barstyle>'
-    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Fotos'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
       return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}<button class="p f" data-done="${esc(o.id)}">Fertig</button></div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
   } else if(tab==='history'){
     h+=historyView(true);
+  } else if(tab==='photos'){
+    h+='<div class="g">'+all().map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
   } else if(tab==='menu'){
     h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
-    +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>'
-    +'<h2>Fotos</h2><div class="g">'+all().map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
+    +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
   } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
   return h;
 }
