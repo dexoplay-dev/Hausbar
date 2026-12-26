@@ -248,7 +248,8 @@ function search(){
   });
   app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
 }
-app.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='name')search()});
+app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',e.target.value.trim().slice(0,30));
+  if(e.target.id==='q'||e.target.id==='name')search()});
 const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
 // Ausschnitt wählen: Bild ziehen und zoomen, Ergebnis 800 x 450
 async function crop(file){
