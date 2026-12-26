@@ -34,8 +34,15 @@ nav button{border-radius:23px}
 .guest aside{position:sticky;top:16px}
 .tabs{position:static;flex-direction:column;border:0;padding:0;background:none}
 }
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate button{padding:8px 2px;line-height:1.35;font-size:15px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(320px,calc(100vw - 48px));box-sizing:border-box;background:#fff;color:#1f1b16;box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0007}
+dialog p{margin:0 0 18px;font-size:19px;font-weight:600;text-align:center}
+dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 </style></head><body>
 <div id="app">Lädt …</div>
+<dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 // ===== HIER EINTRAGEN (leer = Testmodus auf einem Gerät) =====
@@ -94,6 +101,12 @@ function local(){
     save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()}
   };
 }
+function ask(text,ok='OK',cancel=true){
+  const d=document.getElementById('dlg');
+  d.querySelector('p').textContent=text; document.getElementById('ok').textContent=ok;
+  document.getElementById('no').hidden=!cancel; d.returnValue=''; d.showModal();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ok'),{once:true}));
+}
 function fail(e){alert('Das hat nicht geklappt: '+e.message)}
 let audio;
 addEventListener('click',()=>{audio||=new AudioContext(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
@@ -127,8 +140,8 @@ function search(){
     let hide=!words.every(w=>e.dataset.s.toLowerCase().includes(w));
     const drink=e.querySelector('[data-order]')?.dataset.order;
     if(drink){
-      const hits=own.filter(o=>o.drink===drink), rated=hits.filter(o=>o.rating).pop();
-      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt · ${rated?R[rated.rating]:'noch nicht bewertet'}`:'';
+      const hits=own.filter(o=>o.drink===drink);
+      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt: ${hits.map(o=>R[o.rating]||'noch offen').join(' · ')}`:'';
       if(onlyMine&&!hits.length) hide=true;
     }
     e.hidden=hide;
@@ -143,7 +156,7 @@ function historyView(del){
 }
 function guestView(){
   const hist=filter==='history';
-  const status=mine.filter(o=>!o.rating).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<nav>Wie hat es geschmeckt?'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v]}</button>`).join('')+'</nav>':''}</div>`).join('');
+  const status=mine.filter(o=>!o.rating).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
@@ -177,14 +190,14 @@ app.addEventListener('click',async e=>{
   if(d.page){filter=kind;render();scrollTo(0,0)}
   if(d.tab){tab=d.tab;render()}
   if(d.order){
-    const name=val('name').slice(0,30); if(!name) return alert('Bitte zuerst deinen Namen eingeben.');
-    if(!confirm(d.order+' bestellen?')) return;
+    const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    if(!await ask(d.order+' bestellen?','Bestellen')) return;
     localStorage.setItem('name',name);
     try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
-  if(d.del&&confirm('Eintrag endgültig löschen?')) api.del(d.del);
+  if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
   if(d.rate) api.rate(d.id,+d.rate);
   if(d.login) api.login(val('mail'),val('pw'));
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
