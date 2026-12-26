@@ -77,10 +77,13 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 @media(min-width:800px){#deco svg{max-height:150px}[data-style] body:has(.tabs) #foot{margin-bottom:0}}
 .mystyle{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
 .mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
+.photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
+.nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
+<input id="file" type="file" accept="image/*" hidden>
 <dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
@@ -97,7 +100,7 @@ const firebaseConfig = {
 const BASE=[{"n": "Lady Killer", "k": "Cocktail", "z": ["3 cl Gin", "1,5 cl Cointreau", "1,5 cl Apricot Brandy", "6 cl Maracujasaft", "6 cl Ananassaft"]}, {"n": "Big Ben", "k": "Cocktail", "z": ["5 cl Gin", "2 cl Zitronensaft", "4 cl Orangensaft", "1 cl Grenadine", "Bitter Lemon"]}, {"n": "Silver Moon", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Apricot Brandy", "6 cl Orangensaft"]}, {"n": "Mediteranée", "k": "Cocktail", "z": ["2 cl Gin", "2 cl Blue Curaçao", "Bitter Lemon"]}, {"n": "Coco Sunrise", "k": "Cocktail", "z": ["6 cl Malibu", "1 cl Grenadine", "10 cl Orangensaft"]}, {"n": "My Way", "k": "Cocktail", "z": ["3 cl Tequila", "2 cl Cointreau", "1 cl Zitronensaft", "1 Spritzer Blue Curaçao", "Bitter Lemon"]}, {"n": "Pina Colada", "k": "Cocktail", "z": ["4 cl brauner Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Pineapple Fizz", "k": "Cocktail", "z": ["5 cl weißer Rum", "3 cl Zitronensaft", "2 cl Zuckersirup", "6 cl Ananassaft", "Granini Zitrone"]}, {"n": "Mer du Sud", "k": "Cocktail", "z": ["4 cl Cointreau", "1 cl Blue Curaçao", "4 cl Ananassaft", "Ginger Ale"]}, {"n": "Bahia", "k": "Cocktail", "z": ["6 cl weißer Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Fire on Ice", "k": "Cocktail", "z": ["3 cl Cointreau", "2 cl brauner Rum", "2 cl Zitronensaft", "8 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Swimming Pool", "k": "Cocktail", "z": ["3 cl Vodka", "3 cl Blue Curaçao", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Mango Cooler", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Cointreau", "4 cl Orangensaft", "2 cl Zitronensaft", "4 cl Mangosaft", "Granini Orange"]}, {"n": "Coco Colada Spritz", "k": "Cocktail", "z": ["4 cl Bacardi Coconut", "50/50 Ananassaft & Wasser"]}, {"n": "Cocokiss", "k": "Cocktail", "z": ["4 cl Malibu", "2 cl weißer Rum", "1 cl Maracujasirup", "6 cl Orangensaft", "6 cl Ananassaft"]}, {"n": "Südsee", "k": "Cocktail", "z": ["4 cl Triple Sec Curaçao", "1 cl Blue Curaçao", "4 cl Ananassaft", "10 cl Ginger Ale"]}, {"n": "Tequila Sunrise", "k": "Cocktail", "z": ["6 cl Tequila", "10 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Planter's Punch", "k": "Cocktail", "z": ["1–2 cl Grenadine", "1 cl Zitronensaft", "3 cl Grapefruitsaft", "3 cl Orangensaft", "3 cl Ananassaft", "3 cl brauner Rum", "3 cl weißer Rum"]}, {"n": "Golden Gate Sling", "k": "Cocktail", "z": ["3 cl weißer Rum", "3 cl Cointreau", "3 cl Zitronensaft", "2 cl Grenadine", "Granini Orange"]}, {"n": "Springtime Cooler 1985", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Blue Curaçao", "6 cl Orangensaft", "3 cl Zitronensaft", "1 cl Zuckersirup"]}, {"n": "Turn off the Lights", "k": "Cocktail", "z": ["2 cl brauner Rum", "2 cl Vodka", "2 cl Tequila", "1 cl Triple Sec Curaçao", "10 cl Orangensaft", "Einige Tropfen Grenadine"]}, {"n": "Long Island Ice Tea", "k": "Cocktail", "z": ["2 cl Vodka", "2 cl Tequila", "2 cl Bacardi", "2 cl Gin", "3 cl Zitronensaft", "2 cl Zuckersirup", "Cola"]}, {"n": "Barbados Sunrise", "k": "Cocktail", "z": ["6 cl brauner Rum", "3 cl Limettensaft", "6 cl Orangensaft", "5 cl Maracujanektar", "obenauf: 2 cl Grenadine"]}, {"n": "Bahama Mama", "k": "Cocktail", "z": ["3 cl brauner Rum", "3 cl weißer Rum", "6 cl Orangensaft", "2 cl Kokossirup", "2 cl Zitronensaft", "1 cl Grenadine"]}, {"n": "Sunset in Bora Bora", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Red Orange", "1 BL Grenadine", "6 cl Maracujanektar", "7 cl Orangensaft"]}, {"n": "Green Wonder", "k": "Cocktail", "z": ["3 cl Apricot Brandy", "2 cl Blue Curaçao", "2 cl Limettensaft", "6 cl Orangensaft", "6 cl Maracujasaft"]}, {"n": "Sunset in Maui", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Triple Sec", "1 BL Grenadine", "6 cl Maracujasaft", "7 cl Orangensaft"]}, {"n": "Californian", "k": "Mocktail", "z": ["2 cl Mangosirup", "2 cl Limettensirup", "8 cl Grapefruitsaft", "8 cl Orangensaft"]}, {"n": "Pussy Foot", "k": "Mocktail", "z": ["2 cl Grenadine", "6 cl Ananassaft", "6 cl Orangensaft", "6 cl Grapefruitsaft"]}, {"n": "Fruit Punch", "k": "Mocktail", "z": ["2 cl Grenadine", "4 cl Maracujasaft", "4 cl Ananassaft", "4 cl Orangensaft", "4 cl Grapefruitsaft"]}, {"n": "Virgin Colada", "k": "Mocktail", "z": ["2 cl Kokossirup", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Blaue Nuss", "k": "Mocktail", "z": ["1 cl Blue Curaçao (alkoholfrei!)", "2 cl Kokossirup", "2 cl Zitronensaft", "12 cl Ananassaft"]}, {"n": "Trinidad", "k": "Mocktail", "z": ["1 cl Grenadine", "8 cl Ananassaft", "8 cl Orangensaft", "4 cl Kokossirup"]}, {"n": "Florida", "k": "Mocktail", "z": ["2 cl Grenadine", "2 cl Zitronensaft", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Virgin Swimming Pool", "k": "Mocktail", "z": ["2 cl Kokossirup", "2 cl Blue Curaçao (alkoholfrei!)", "14 cl Ananassaft"]}, {"n": "Softie", "k": "Mocktail", "z": ["4 cl Zitronensaft", "4 cl Orangensaft", "4 cl Maracujasirup", "Granini Limette-Zitrone oder Granini Orange"]}, {"n": "Blue Boat", "k": "Mocktail", "z": ["4 cl Blue Curaçao (alkoholfrei!)", "2 cl Zitronensaft", "4 cl Orangensaft", "Granini Limette-Zitrone"]}, {"n": "Florida Sun", "k": "Mocktail", "z": ["2 cl Zitronensaft", "5 cl Orangensaft", "5 cl Ananassaft", "5 cl Grapefruitsaft", "2 cl Maracujasirup"]}, {"n": "Mango Lady", "k": "Mocktail", "z": ["2 cl Mangosirup", "8 cl Orangensaft", "Bitter Lemon"]}, {"n": "Snake River", "k": "Mocktail", "z": ["2 cl Maracujasirup", "6 cl Grapefruitsaft", "Bitter Lemon"]}];
 const app=document.getElementById('app'), bar=location.hash==='#bar';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', kind='Cocktail', logged=false, api;
+let photos={}, photoFor=null, menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', kind='Cocktail', logged=false, api;
 let mine=JSON.parse(localStorage.getItem('mine')||'[]');
 const all=()=>[...BASE,...menu.own];
 
@@ -107,6 +110,8 @@ async function cloud(){
   const a=A.initializeApp(firebaseConfig), db=F.getFirestore(a), auth=U.getAuth(a);
   const mref=F.doc(db,'menu','main'), seen={};
   F.onSnapshot(mref,s=>{menu={off:[],own:[],...s.data()};render()},fail);
+  F.onSnapshot(F.collection(db,'photos'),s=>{photos={};s.docs.forEach(d=>photos[decodeURIComponent(d.id)]=d.data().data);render()},fail);
+  const pref=n=>F.doc(db,'photos',encodeURIComponent(n));
   const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
     const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
     else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},fail)};
@@ -121,6 +126,7 @@ async function cloud(){
     done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).catch(fail),
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
+    photo:(n,data)=>(data?F.setDoc(pref(n),{data}):F.deleteDoc(pref(n))).catch(fail),
     save:()=>F.setDoc(mref,menu).catch(fail),
     login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(fail)
   };
@@ -128,6 +134,7 @@ async function cloud(){
 function local(){
   const load=()=>{const n=JSON.parse(localStorage.getItem('orders')||'[]'); ding(n); orders=n;
     menu=JSON.parse(localStorage.getItem('menu')||'{"off":[],"own":[]}');
+    photos=JSON.parse(localStorage.getItem('photos')||'{}');
     mine=mine.filter(m=>n.some(o=>o.id===m.id));
     mine.forEach(m=>{const o=n.find(o=>o.id===m.id);m.done=o?.done;m.rating=o?.rating})};
   const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
@@ -137,6 +144,7 @@ function local(){
     done:id=>{orders.find(o=>o.id===id).done=true;put();render()},
     rate:(id,v)=>{orders.find(o=>o.id===id).rating=v;put();mine.find(m=>m.id===id).rating=v;render()},
     del:id=>{orders=orders.filter(o=>o.id!==id);put();render()},
+    photo:(n,data)=>{data?photos[n]=data:delete photos[n];localStorage.setItem('photos',JSON.stringify(photos));render()},
     save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()}
   };
 }
@@ -217,6 +225,24 @@ function search(){
   app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
 }
 app.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='name')search()});
+const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
+// Mittig auf 16:9 zuschneiden und auf 800 x 450 verkleinern
+async function shrink(file){
+  const url=URL.createObjectURL(file), i=new Image(); i.src=url; await i.decode();
+  const c=document.createElement('canvas'); c.width=800; c.height=450;
+  const k=Math.max(800/i.naturalWidth,450/i.naturalHeight), w=i.naturalWidth*k, h=i.naturalHeight*k;
+  c.getContext('2d').drawImage(i,(800-w)/2,(450-h)/2,w,h); URL.revokeObjectURL(url);
+  return c.toDataURL('image/jpeg',.75);
+}
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!photoFor) return;
+  const n=photoFor;
+  try{
+    const data=await shrink(f);
+    if(!bar&&!await ask('Foto für „'+n+'“ hochladen? Alle mit dem Link können es sehen.','Hochladen')) return;
+    await api.photo(n,data);
+  }catch(x){fail(x)}
+});
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -238,7 +264,7 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${img(r.n)}${list(r)}${photos[r.n]?'':`<button class="f" data-shoot="${esc(r.n)}">📷 Foto hinzufügen</button>`}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
@@ -256,7 +282,8 @@ function barView(){
     h+=historyView(true);
   } else if(tab==='menu'){
     h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
-    +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
+    +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>'
+    +'<h2>Fotos</h2><div class="g">'+all().map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
   } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
   return h;
 }
@@ -276,6 +303,8 @@ app.addEventListener('click',async e=>{
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
+  if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
+  if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
   if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
   if(d.rate) api.rate(d.id,+d.rate);
   if(d.login) api.login(val('mail'),val('pw'));
