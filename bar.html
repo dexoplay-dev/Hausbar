@@ -36,7 +36,7 @@ nav button{border-radius:23px}
 .guest{padding-bottom:90px}
 @media(min-width:800px){
 .guest{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start;padding-bottom:0}
-.guest aside{position:sticky;top:16px}
+.guest aside{position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:0 2px 24px}
 .tabs{position:static;flex-direction:column;border:0;padding:0;background:none}
 }
 .rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -260,7 +260,9 @@ function render(){
   deco(root.dataset.style||'');
   const a=document.activeElement, keep=a?.id&&{id:a.id};
   const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]').forEach(e=>vals[e.id]=e.value);
+  const side=app.querySelector('aside')?.scrollTop||0;
   app.innerHTML=bar?barView():guestView();
+  const aside=app.querySelector('aside'); if(aside) aside.scrollTop=side;
   for(const id in vals){const e=document.getElementById(id); if(e)e.value=vals[id]}
   if(keep) document.getElementById(keep.id)?.focus();
   search();
