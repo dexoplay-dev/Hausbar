@@ -104,11 +104,14 @@ dialog p:focus{outline:none}
 .heart{font-size:20px;line-height:1}
 .heart.on{color:#c0101c}
 #toast{position:fixed;z-index:20;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#1f1b16;color:#fff;border-radius:14px;padding:16px;font-weight:600;box-shadow:0 8px 30px #0006}
-.ratings p{margin:0 0 6px;font-weight:600;font-size:15px}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:15px;margin-bottom:6px}
-.chip{display:flex;justify-content:space-between;gap:6px;padding:6px 10px;border-radius:10px;background:#8882;overflow-wrap:anywhere}
-.chip.mine{background:#2f9e4433}
-summary{cursor:pointer;padding:10px 0}
+.ratings details{border-top:1px solid #8884;border-bottom:1px solid #8884;margin:4px 0 10px}
+.ratings summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+.ratings summary::-webkit-details-marker{display:none}
+.wer{white-space:nowrap;font-weight:600}
+.wer::after{content:' ▾'}
+[open] .wer::after{content:' ▴'}
+.who{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;overflow-wrap:anywhere}
+.who .mine{font-weight:600}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
@@ -264,9 +267,7 @@ function search(){
       const h=e.querySelector('.heart'), isFav=!!me&&favs[favId(me)]?.drink===drink;
       h.textContent=isFav?'♥':'♡'; h.classList.toggle('on',isFav);
       h.setAttribute('aria-label',(isFav?'Nicht mehr ':'Als ')+'Lieblingsdrink: '+drink); h.setAttribute('aria-pressed',isFav);
-      showRatings(e.querySelector('.ratings'),orders.filter(o=>o.drink===drink&&o.rating),me);
-      e.querySelector('.total').textContent=total?`🍸 Insgesamt ${total}× bestellt`:'';
-      e.querySelector('.my').textContent=hits.length?`✓ Du ${hits.length}×: ${[3,2,1,0].map(v=>{const c=hits.filter(o=>(o.rating||0)===v).length;return c?c+'× '+(R[v]||'noch offen'):''}).filter(Boolean).join(' · ')}`:'';
+      showRatings(e.querySelector('.ratings'),drink,me);
       if(onlyMine&&!hits.length) hide=true;
     }
     e.hidden=hide;
@@ -320,14 +321,20 @@ function editRecipe(name){
 }
 const favId=name=>'n_'+encodeURIComponent(name.trim().toLowerCase().slice(0,30));
 const EMO={3:'😍',2:'🙂',1:'👎'};
-function showRatings(box,list,me){
+const openRatings=new Set();
+function showRatings(box,drink,me){
+  const list=orders.filter(o=>o.drink===drink);
   if(!list.length){box.innerHTML='';return}
   const who={};
-  list.forEach(o=>{const k=o.name.trim().toLowerCase(); (who[k]||={name:o.name,e:''}).e+=EMO[o.rating]||''});
-  const chips=Object.entries(who).map(([k,p])=>`<span class="chip ${k===me?'mine':''}"><span>${esc(p.name)}</span><span>${p.e}</span></span>`).join('');
-  const sum=[3,2,1].map(v=>`${EMO[v]} ${list.filter(o=>o.rating===v).length}`).join(' &nbsp; ');
-  const open=box.querySelector('details')?.open;
-  box.innerHTML=`<p>${sum}</p>`+(Object.keys(who).length>8?`<details ${open?'open':''}><summary>Alle ${Object.keys(who).length} Gäste anzeigen</summary><div class="chips">${chips}</div></details>`:`<div class="chips">${chips}</div>`);
+  list.forEach(o=>{const k=o.name.trim().toLowerCase(), p=who[k]||={name:o.name,e:'',n:0}; p.n++; p.e+=EMO[o.rating]||''});
+  const sum=[3,2,1].map(v=>{const c=list.filter(o=>o.rating===v).length;return c?`${EMO[v]} ${c}`:''}).filter(Boolean);
+  sum.push(`${list.length}× bestellt`);
+  const rows=Object.entries(who).map(([k,p])=>{
+    const info=[k===me?'du':'', p.n>1||k===me?`${p.n}× bestellt`:''].filter(Boolean).join(', ');
+    return `<div class="${k===me?'mine':''}">${p.e||'⏳'} ${esc(p.name)}${info?` (${info})`:''}</div>`}).join('');
+  box.innerHTML=`<details ${openRatings.has(drink)?'open':''}><summary><span><b>${sum.join(' · ')}</b>${who[me]?' <small>✓ auch du</small>':''}</span><span class="wer">Wer?</span></summary><div class="who">${rows}</div></details>`;
+  const d=box.firstChild;
+  d.ontoggle=()=>d.open?openRatings.add(drink):openRatings.delete(drink);
 }
 // Meldungen: Banner, Ton und (falls erlaubt) Systemmitteilung
 const sw=navigator.serviceWorker;
@@ -374,7 +381,7 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p><p class="total"></p><p class="my"></p><div class="ratings"></div>${img(r.n)}${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
