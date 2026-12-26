@@ -209,7 +209,7 @@ function search(){
     const drink=e.querySelector('[data-order]')?.dataset.order;
     if(drink){
       const hits=own.filter(o=>o.drink===drink);
-      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt: ${hits.map(o=>R[o.rating]||'noch offen').join(' · ')}`:'';
+      e.querySelector('.my').textContent=hits.length?`✓ ${hits.length}× bestellt: ${[3,2,1,0].map(v=>{const c=hits.filter(o=>(o.rating||0)===v).length;return c?c+'× '+(R[v]||'noch offen'):''}).filter(Boolean).join(' · ')}`:'';
       if(onlyMine&&!hits.length) hide=true;
     }
     e.hidden=hide;
@@ -228,6 +228,7 @@ function stylePicker(){
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
 app.addEventListener('change',e=>{
+  if(e.target.matches('[data-barstyle]')){menu.style=e.target.value;api.save();render();return}
   if(!e.target.matches('[data-mystyle]')) return;
   e.target.value==='auto'?localStorage.removeItem('style'):localStorage.setItem('style',e.target.value); render();
 });
@@ -245,8 +246,8 @@ function guestView(){
 }
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
-  let h='<h1>Bar</h1>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
-  h+='<div class="c styles">🎨 Standard-Style für alle:'+Object.entries(STYLES).map(([k,l])=>`<button data-style-pick="${k}" class="${(menu.style||'')===k?'p':''}">${l}</button>`).join('')+'</div>';
+  let h='<h1>Bar</h1><label class="mystyle">🎨 Style für alle <select data-barstyle>'
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
@@ -263,7 +264,6 @@ app.addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset; if(!d) return;
   const val=id=>document.getElementById(id).value.trim();
   if(d.spirit!==undefined){spirit=d.spirit;render()}
-  if(d.stylePick!==undefined){menu.style=d.stylePick;api.save();render()}
   if(d.mine){onlyMine=!onlyMine;render()}
   if(d.filter){filter=d.filter; if(filter!=='history')kind=filter; render(); scrollTo(0,0)}
   if(d.page){filter=kind;render();scrollTo(0,0)}
