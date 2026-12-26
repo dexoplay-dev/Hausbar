@@ -25,7 +25,7 @@ ul{padding-left:18px;line-height:1.5}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 nav button{border-radius:23px}
 .seg{display:grid;grid-template-columns:1fr 1fr}
-.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:#fff;border-top:1px solid #d8d0c3;padding:8px 12px calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap}
+.tabs{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;background:#fff;border-top:1px solid #d8d0c3;padding:8px 12px calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap}
 .tabs button{flex:1;border:0;border-radius:12px;font-weight:600}
 .tabs .on{background:#fbe3d3}
 .guest{padding-bottom:90px}
@@ -40,8 +40,47 @@ dialog{border:0;border-radius:20px;padding:22px;width:min(320px,calc(100vw - 48p
 dialog::backdrop{background:#0007}
 dialog p{margin:0 0 18px;font-size:19px;font-weight:600;text-align:center}
 dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+:root[data-style]{--bg:#f6f0e2;--fg:#1d2a20;--card:#fffdf7;--line:#c9a85a;--acc:#a5141c;--on:#fff;--soft:#dfe9d8}
+:root[data-style="nacht"]{color-scheme:dark;--bg:#0f241c;--fg:#f6f1e1;--card:#193428;--line:#8c7a45;--acc:#e8c466;--on:#1c1503;--soft:#2c4a3a}
+:root[data-style="zucker"]{--bg:#fff5f5;--fg:#3a1015;--card:#fff;--line:#e6a3a8;--acc:#c0101c;--on:#fff;--soft:#fde0e2}
+[data-style] body{background:var(--bg);color:var(--fg)}
+[data-style] :is(input,button,textarea,select,.c,dialog,.tabs){background:var(--card);color:var(--fg);border-color:var(--line)}
+[data-style] .c{border:1px solid var(--line)}
+[data-style] .p{background:var(--acc);color:var(--on);border-color:var(--acc)}
+[data-style] .tabs .on,[data-style] .my{background:var(--soft);color:var(--fg)}
+[data-style="tanne"] h1,[data-style="tanne"] h3{color:#14532d;font-family:Georgia,serif}
+[data-style="nacht"] h1,[data-style="nacht"] h3{color:#e8c466;font-family:Georgia,serif}
+[data-style="zucker"] h1,[data-style="zucker"] h3{color:#c0101c}
+[data-style="tanne"] h1::after{content:" 🎄"}
+[data-style="nacht"] h1::after{content:" ✨"}
+[data-style="zucker"] h1::after{content:" 🎅"}
+[data-style="tanne"] body{border-top:10px solid #14532d}
+[data-style="zucker"] body{background:var(--bg);border-top:12px solid;border-image:repeating-linear-gradient(45deg,#c0101c 0 12px,#fff 12px 24px) 12}
+.styles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.styles button{min-height:44px;padding:6px 12px;border-radius:22px}
+#deco,#foot{display:none}
+[data-style] :is(#deco,#foot){display:block;pointer-events:none}
+#deco svg{display:block;width:calc(100% + 32px);margin:-16px -16px 4px;height:auto}
+#foot svg{display:block;width:100%;max-width:520px;margin:18px auto 0}
+[data-style] body:has(.tabs) #foot{margin-bottom:90px}
+[data-style] body:has(.tabs) .guest{padding-bottom:0}
+#snow{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#snow i{position:absolute;top:-30px;font-style:normal;color:var(--flake);animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#snow i{animation:none;top:var(--y)}}
+[data-style] .g .c{position:relative}
+[data-style] .g .c h3{padding-right:52px}
+[data-style] .g .c::after{content:"";position:absolute;top:10px;right:10px;width:48px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath fill='%23166534' d='M24 24C18 12 8 10 2 12c5 3 3 7 7 8-3 3-2 7-4 10 8 2 16-1 19-6zM24 24c6-12 16-14 22-12-5 3-3 7-7 8 3 3 2 7 4 10-8 2-16-1-19-6z'/%3E%3Cg fill='%23c0101c'%3E%3Ccircle cx='20' cy='24' r='5'/%3E%3Ccircle cx='29' cy='23' r='5'/%3E%3Ccircle cx='25' cy='31' r='5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+[data-style="tanne"]{--flake:#8fae93}
+[data-style="nacht"]{--flake:#fff8}
+[data-style="zucker"]{--flake:#e58b93}
+@media(min-width:800px){#deco svg{max-height:150px}[data-style] body:has(.tabs) #foot{margin-bottom:0}}
+.mystyle{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
+.mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
 </style></head><body>
+<div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <div id="app">Lädt …</div>
+<div id="foot" aria-hidden="true"></div>
 <dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
@@ -122,7 +161,36 @@ const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' ')
 const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
 
+const STYLES={'':'Standard',tanne:'🎄 Tannengrün',nacht:'✨ Winternacht',zucker:'🎅 Zuckerstange'};
+let decoFor=null;
+function deco(style){
+  if(style===decoFor) return; decoFor=style;
+  const set=(id,h)=>document.getElementById(id).innerHTML=h;
+  if(!style){set('deco','');set('foot','');set('snow','');return}
+  const balls={tanne:['#a5141c','#c9a227'],nacht:['#e8c466','#cfd8e3'],zucker:['#c0101c','#2f7d45']}[style];
+  // Girlande: Tannenzweige entlang zweier Bögen, mit Lichtern und Kugeln
+  const y=x=>16+22*Math.sin(Math.PI*((x%200)/200));
+  let g='';
+  for(let x=0;x<=400;x+=4) for(let k=0;k<6;k++){
+    const a=(k*67+x*13)%140+20, len=13+(x+k*7)%9, r=a*Math.PI/180, side=k%2?1:-1;
+    g+=`<path d="M${x} ${y(x)}l${(Math.cos(r)*len).toFixed(1)} ${(side*Math.sin(r)*len*.8).toFixed(1)}" stroke="${['#14532d','#1f6b3a','#2f7d45'][(x/4+k)%3]}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  for(let x=20;x<400;x+=30) g+=`<circle cx="${x}" cy="${y(x)+((x/10)%3-1)*5}" r="3" fill="#ffd966"/>`;
+  [50,100,150,250,300,350].forEach((x,i)=>{const t=y(x)+(i%3==1?20:13);
+    g+=`<path d="M${x} ${y(x)}V${t}" stroke="#8c7a45"/><rect x="${x-3}" y="${t-1}" width="6" height="5" fill="#b08d2f"/><circle cx="${x}" cy="${t+13}" r="10" fill="${balls[i%2]}"/><circle cx="${x-3}" cy="${t+10}" r="2.5" fill="#fff" opacity=".7"/>`});
+  [0,200,400].forEach(x=>g+=`<path d="M${x} 18l-16 24 12-4 4 10 4-10 12 4z" fill="#a5141c"/><circle cx="${x}" cy="18" r="7" fill="#c0101c"/>`);
+  set('deco',`<svg viewBox="0 0 400 88">${g}</svg>`);
+  // Fußzeile: Bäume, Geschenke, Zuckerstangen
+  const tree=(x,s)=>`<g transform="translate(${x} ${100-s*90}) scale(${s})"><rect x="-6" y="72" width="12" height="18" fill="#7a4a21"/><path d="M0 0L22 30H10L32 54H16L40 76H-40L-16 54H-32L-10 30H-22Z" fill="#1f6b3a"/><path d="M0-9l3 7h7l-6 4 2 8-6-5-6 5 2-8-6-4h7z" fill="#e8b923"/><g fill="${balls[0]}"><circle cx="-8" cy="34" r="4"/><circle cx="12" cy="48" r="4"/><circle cx="-18" cy="66" r="4"/><circle cx="16" cy="68" r="4"/></g></g>`;
+  const gift=(x,w,c,r)=>`<rect x="${x}" y="${100-w}" width="${w}" height="${w}" rx="2" fill="${c}"/><path d="M${x+w/2} ${100-w}v${w}M${x} ${100-w/2}h${w}" stroke="${r}" stroke-width="4"/><path d="M${x+w/2} ${100-w}c-12-12-18 2 0 0c18 2 12-12 0 0" fill="none" stroke="${r}" stroke-width="3"/>`;
+  const cane=x=>`<path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#c0101c" stroke-width="10" stroke-linecap="round"/><path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#c0101c" stroke-width="7" stroke-dasharray="6 7"/>`;
+  set('foot',`<svg viewBox="0 0 400 102">${tree(70,.8)}${tree(200,1)}${tree(330,.8)}${gift(105,28,balls[0],'#f6d365')}${gift(136,20,balls[1],'#a5141c')}${gift(242,24,'#2f7d45','#f6d365')}${gift(268,32,balls[0],'#fff')}${cane(8)}${cane(372)}</svg>`);
+  set('snow',Array.from({length:18},(_,i)=>`<i style="left:${(i*37)%100}%;font-size:${12+i%4*5}px;animation-duration:${11+i%5*3}s;animation-delay:-${i*1.7}s;--y:${(i*53)%95}%">❄</i>`).join(''));
+}
 function render(){
+  const root=document.documentElement, own=bar?null:localStorage.getItem('style'), style=own??menu.style??'';
+  STYLES[style]&&style?root.dataset.style=style:delete root.dataset.style;
+  deco(root.dataset.style||'');
   const a=document.activeElement, keep=a?.id&&{id:a.id};
   const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]').forEach(e=>vals[e.id]=e.value);
   app.innerHTML=bar?barView():guestView();
@@ -154,6 +222,15 @@ function historyView(del){
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
     return Object.values(who).map(l=>`<div class="c"><h3>${esc(l[0].name)} (${l.length})</h3><ul>`+l.map(o=>`<li data-s="${esc(o.name+' '+o.drink)}">${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr<br>${esc(o.drink)} · ${R[o.rating]||'noch nicht bewertet'}${del?` <button data-del="${esc(o.id)}" aria-label="Eintrag löschen">🗑️</button>`:''}</li>`).join('')+'</ul></div>').join('')||'<p>Noch keine Bestellungen.</p>';
 }
+function stylePicker(){
+  const own=localStorage.getItem('style');
+  return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
+}
+app.addEventListener('change',e=>{
+  if(!e.target.matches('[data-mystyle]')) return;
+  e.target.value==='auto'?localStorage.removeItem('style'):localStorage.setItem('style',e.target.value); render();
+});
 function guestView(){
   const hist=filter==='history';
   const status=mine.filter(o=>!o.rating).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
@@ -161,7 +238,7 @@ function guestView(){
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
   const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3><p class="my"></p>${list(r)}<button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
-  return `<div class="guest"><aside><h1>🍹 Hausbar</h1><input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
+  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
@@ -169,6 +246,7 @@ function guestView(){
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
   let h='<h1>Bar</h1>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['qr','QR-Code']],tab,'tab');
+  h+='<div class="c styles">🎨 Standard-Style für alle:'+Object.entries(STYLES).map(([k,l])=>`<button data-style-pick="${k}" class="${(menu.style||'')===k?'p':''}">${l}</button>`).join('')+'</div>';
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
@@ -185,6 +263,7 @@ app.addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset; if(!d) return;
   const val=id=>document.getElementById(id).value.trim();
   if(d.spirit!==undefined){spirit=d.spirit;render()}
+  if(d.stylePick!==undefined){menu.style=d.stylePick;api.save();render()}
   if(d.mine){onlyMine=!onlyMine;render()}
   if(d.filter){filter=d.filter; if(filter!=='history')kind=filter; render(); scrollTo(0,0)}
   if(d.page){filter=kind;render();scrollTo(0,0)}
