@@ -88,9 +88,13 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #crop canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:move}
 #crop input{width:100%;margin:8px 0 14px;padding:0;min-height:44px}
 #crop p{margin:0 0 10px;font-size:16px}
+#edit textarea{resize:vertical}
+#edit form:last-child button{width:100%}
+#edit form:has([hidden]){display:none}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
+<dialog id="edit"><p></p><select class="f" aria-label="Art"><option>Cocktail</option><option>Mocktail</option></select><textarea class="f" rows="8" aria-label="Zutaten, eine pro Zeile"></textarea><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
 <input id="file" type="file" accept="image/*" hidden>
@@ -112,7 +116,7 @@ const app=document.getElementById('app'), bar=location.hash==='#bar';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let photos={}, photoFor=null, menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', kind='Cocktail', logged=false, api;
 let mine=JSON.parse(localStorage.getItem('mine')||'[]');
-const all=()=>[...BASE,...menu.own];
+const all=()=>[...BASE,...menu.own].map(r=>menu.edits?.[r.n]?{...r,...menu.edits[r.n]}:r);
 
 async function cloud(){
   const v='https://www.gstatic.com/firebasejs/12.0.0/';
@@ -265,6 +269,19 @@ document.getElementById('file').addEventListener('change',async e=>{
     if(data) await api.photo(n,data);
   }catch(x){fail(x)}
 });
+function editRecipe(name){
+  const d=document.getElementById('edit'), r=all().find(r=>r.n===name), k=d.querySelector('select'), t=d.querySelector('textarea');
+  d.querySelector('p').textContent=name; k.value=r.k; t.value=r.z.join('\n');
+  document.getElementById('editreset').hidden=!menu.edits?.[name];
+  d.returnValue=''; d.showModal();
+  d.addEventListener('close',async()=>{
+    const z=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(d.returnValue==='ok'){ if(!z.length) return ask('Bitte mindestens eine Zutat eingeben.','OK',false); (menu.edits||={})[name]={k:k.value,z}; }
+    else if(d.returnValue==='reset') delete menu.edits[name];
+    else return;
+    api.save(); render();
+  },{once:true});
+}
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -295,7 +312,7 @@ function guestView(){
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><input id="mail" class="f" type="email" placeholder="E-Mail"><input id="pw" class="f" type="password" placeholder="Passwort"><button class="p f" data-login="1">Anmelden</button>';
   let h='<h1>Bar</h1><label class="mystyle">🎨 Style für alle <select data-barstyle>'
-    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Fotos'],['qr','QR-Code']],tab,'tab');
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
@@ -303,7 +320,7 @@ function barView(){
   } else if(tab==='history'){
     h+=historyView(true);
   } else if(tab==='photos'){
-    h+='<div class="g">'+all().map(r=>`<div class="c"><h3>${esc(r.n)}</h3>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
+    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat"><div class="g">'+all().map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
   } else if(tab==='menu'){
     h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
@@ -326,6 +343,7 @@ app.addEventListener('click',async e=>{
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
+  if(d.edit) editRecipe(d.edit);
   if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
   if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
   if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
