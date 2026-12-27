@@ -137,6 +137,7 @@ dialog p:focus{outline:none}
 .sold small{display:block;font-size:14px;font-weight:500;letter-spacing:0}
 .soldout .photo,.soldout ul{opacity:.45}
 [data-order]:disabled{opacity:.5;cursor:default}
+.sub{border-bottom:2px solid #8884;padding-bottom:10px}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
@@ -566,6 +567,7 @@ function outView(){
   <p><b>Betroffene Drinks für Gäste:</b></p><nav><button data-outmode="banner" class="${hide?'':'p'}" aria-pressed="${!hide}">🏷️ „Sold out“ anzeigen</button><button data-outmode="hide" class="${hide?'p':''}" aria-pressed="${hide}">🙈 Ausblenden</button></nav>
   <p>${hit.length?`Betroffen (${hit.length}): ${hit.map(esc).join(', ')}`:'Zurzeit ist kein Drink betroffen.'}</p></div>`;
 }
+let subTab='out';
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -624,7 +626,10 @@ function barView(){
   } else if(tab==='photos'){
     h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat">'+sortPicker()+'<div class="g">'+sorted(all()).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
   } else if(tab==='menu'){
-    h+=outView()+'<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
+    h+=tabs([['out','🚫 Verfügbarkeit'],['card','👁️ Karte'],['new','➕ Neues Rezept']],subTab,'sub').replace('<nav>','<nav class="sub">');
+    if(subTab==='out') h+=outView();
+    else if(subTab==='new') h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div>';
+    else h+='<p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().sort((a,b)=>a.n.localeCompare(b.n,'de')).map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
   } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
   return h;
@@ -639,6 +644,7 @@ app.addEventListener('click',async e=>{
   if(d.tab){tab=d.tab;render()}
   if(d.backup) backup();
   if(d.restore) document.getElementById('restore').click();
+  if(d.sub){subTab=d.sub;render()}
   if(d.out){const k=d.out.toLowerCase(), o=menu.out||=[], i=o.indexOf(k); i<0?o.push(k):o.splice(i,1); api.save(); render()}
   if(d.outmode){menu.outMode=d.outmode; api.save(); render()}
   if(d.clearhave){have.clear();saveHave();render()}
