@@ -4,7 +4,11 @@ Der Worker verschickt Mitteilungen, die auch bei geschlossener App ankommen:
 neue Bestellungen an die Bar, „fertig“ an den Gast. Firebase bleibt im kostenlosen Spark-Tarif.
 Die Firestore-Regeln müssen nicht geändert werden.
 
-## Einrichten (einmalig, im Browser)
+**Stand:** Der Worker läuft unter `https://hausbar-push.hausbar.workers.dev` und ist in der App eingetragen.
+Die folgenden Schritte braucht es nur, um ihn neu aufzusetzen. Nach Änderungen an `push-worker.js` den
+Inhalt im Cloudflare-Editor ersetzen und „Deploy“ wählen, GitHub aktualisiert den Worker nicht.
+
+## Neu einrichten (im Browser)
 Die Namen der Menüpunkte können bei Cloudflare leicht abweichen.
 
 1. Konto auf https://dash.cloudflare.com anlegen, Tarif „Free“.
@@ -12,9 +16,8 @@ Die Namen der Menüpunkte können bei Cloudflare leicht abweichen.
 3. **Workers & Pages → Create → Worker**: Name `hausbar-push`, „Deploy“.
 4. **Edit code**: Inhalt durch `push-worker.js` ersetzen, „Deploy“.
 5. Im Worker unter **Bindings**: KV-Namespace hinzufügen, Variable name `PUSH`, Namespace `hausbar-push`.
-6. Im Worker unter **Settings → Variables and Secrets**: Variable `BAR_MAIL` mit der E-Mail des Bar-Kontos.
-7. `https://hausbar-push.DEIN-NAME.workers.dev/key` einmal öffnen. Es muss `{"key":"B…"}` erscheinen.
-8. Die Adresse ohne `/key` in `index.html` **und** `bar.html` bei `PUSH_URL` eintragen.
+6. `https://hausbar-push.DEIN-NAME.workers.dev/key` einmal öffnen. Es muss `{"key":"B…"}` erscheinen.
+7. Die Adresse ohne `/key` in `index.html` **und** `bar.html` bei `PUSH_URL` eintragen.
 
 ## Geräte
 - **iPad/iPhone** (ab iOS 16.4): Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen, von dort öffnen,

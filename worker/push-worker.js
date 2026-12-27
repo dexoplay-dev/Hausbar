@@ -1,9 +1,8 @@
 // Hausbar: verschickt Web-Push-Mitteilungen, auch wenn die App geschlossen ist.
 // Läuft als Cloudflare Worker (kostenloser Tarif). Einrichtung: siehe README.md in diesem Ordner.
 //
-// Braucht in den Worker-Einstellungen:
-//   KV-Bindung  PUSH      Speicher für Geräte und den automatisch erzeugten Schlüssel
-//   Variable    BAR_MAIL  E-Mail des Bar-Kontos
+// Braucht in den Worker-Einstellungen eine KV-Bindung PUSH:
+// Speicher für Geräte und den automatisch erzeugten Schlüssel.
 //
 // Der Worker glaubt dem Absender nichts: Drink, Name und Status liest er selbst aus Firestore.
 const PROJECT = 'hausbar-df2b4';
@@ -48,7 +47,7 @@ export default {
 async function addBar(env, {sub, token}) {
   sub = cleanSub(sub);
   if (!sub) return json({error: 'Ungültiges Gerät'}, 400);
-  if (!await isBar(token, env.BAR_MAIL)) return json({error: 'Dieses Konto ist nicht das Bar-Konto (BAR_MAIL prüfen)'}, 403);
+  if (!await isBar(token)) return json({error: 'Dieses Konto ist nicht das Bar-Konto'}, 403);
   const id = b64(await crypto.subtle.digest('SHA-256', enc.encode(sub.endpoint)));
   await env.PUSH.put('bar:' + id, JSON.stringify(sub), {expirationTtl: 90 * DAY});
   return json({ok: true});
@@ -101,22 +100,15 @@ async function order(id) {
   return {drink: f.drink.stringValue, name: f.name.stringValue, done: f.done.booleanValue, created: Date.parse(createTime)};
 }
 
-// Firebase-Login prüfen: Signatur von Google, richtiges Projekt, nicht abgelaufen, richtige E-Mail
-async function isBar(token, mail) {
-  if (!mail || typeof token !== 'string') return false;
-  try {
-    const [h, p, s] = token.split('.'), part = x => JSON.parse(new TextDecoder().decode(unb64(x)));
-    const head = part(h), c = part(p);
-    if (head.alg !== 'RS256') return false;
-    const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
-    const jwk = (await r.json()).keys.find(k => k.kid === head.kid);
-    if (!jwk) return false;
-    const alg = {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'};
-    const key = await crypto.subtle.importKey('jwk', jwk, alg, false, ['verify']);
-    return await crypto.subtle.verify(alg, key, unb64(s), enc.encode(h + '.' + p))
-      && c.aud === PROJECT && c.iss === 'https://securetoken.google.com/' + PROJECT
-      && c.exp * 1000 > Date.now() && c.email?.toLowerCase() === mail.trim().toLowerCase();
-  } catch { return false; }
+// Bar-Login prüfen: Nur die Bar darf laut Firestore-Regeln Bestellungen löschen.
+// Gelöscht wird dabei nichts, das Dokument gibt es nicht. Firestore prüft auch den Token selbst.
+async function isBar(token) {
+  if (typeof token !== 'string' || !/^[\w.-]+$/.test(token)) return false;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/orders/push-login-probe`,
+    {method: 'DELETE', headers: {Authorization: 'Bearer ' + token}});
+  if (r.status === 401 || r.status === 403) return false;
+  if (!r.ok) throw new Error('Firestore: ' + r.status);
+  return true;
 }
 
 // Schlüsselpaar des Absenders. Entsteht beim ersten Aufruf von /key und bleibt danach gleich.
