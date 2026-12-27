@@ -295,7 +295,7 @@ function render(){
   STYLES[style]&&style?root.dataset.style=style:delete root.dataset.style;
   deco(root.dataset.style||'');
   const a=document.activeElement, keep=a?.id&&{id:a.id};
-  const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]').forEach(e=>vals[e.id]=e.value);
+  const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]:not([data-sort])').forEach(e=>vals[e.id]=e.value);
   const side=app.querySelector('aside')?.scrollTop||0;
   app.innerHTML=bar?barView():guestView();
   const aside=app.querySelector('aside'); if(aside) aside.scrollTop=side;
@@ -540,12 +540,18 @@ async function restore(file){
 }
 // Sortierung im Reiter „Rezepte & Fotos“, merkt sich die Wahl auf diesem Gerät
 const SORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',kind:'Cocktails / Mocktails',nophoto:'Ohne Foto zuerst',top:'Am häufigsten bestellt'};
-let sortBy=localStorage.getItem('sort')||'';
-const sortPicker=()=>'<label class="mystyle">↕️ Sortieren <select data-sort>'+Object.entries(SORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
+const GSORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',top:'Am häufigsten bestellt',best:'Am besten bewertet'};
+// Bar und Gäste merken sich ihre Wahl getrennt
+const sortKey=bar?'sort':'gsort';
+let sortBy=localStorage.getItem(sortKey)||'';
+const sortPicker=()=>'<label class="mystyle">↕️ Sortieren <select id="sort" data-sort>'+Object.entries(bar?SORTS:GSORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
 function sorted(list){
-  const name=(a,b)=>a.n.localeCompare(b.n,'de'), count=r=>orders.filter(o=>o.drink===r.n).length;
+  const name=(a,b)=>a.n.localeCompare(b.n,'de'), of=r=>orders.filter(o=>o.drink===r.n), count=r=>of(r).length;
+  // Punkte: 😍 = 2, 🙂 = 1, 👎 = -1, dadurch zählen viele gute Stimmen mehr als eine einzelne
+  const score=r=>of(r).reduce((n,o)=>n+({3:2,2:1,1:-1}[o.rating]||0),0);
   const by={az:name,za:(a,b)=>name(b,a),kind:(a,b)=>a.k.localeCompare(b.k)||name(a,b),
-    nophoto:(a,b)=>!!photos[a.n]-!!photos[b.n]||name(a,b),top:(a,b)=>count(b)-count(a)||name(a,b)}[sortBy];
+    nophoto:(a,b)=>!!photos[a.n]-!!photos[b.n]||name(a,b),top:(a,b)=>count(b)-count(a)||name(a,b),
+    best:(a,b)=>score(b)-score(a)||name(a,b)}[sortBy];
   return by?[...list].sort(by):list;
 }
 function historyView(del){
@@ -566,7 +572,7 @@ app.addEventListener('change',e=>{
 document.getElementById('restore').addEventListener('change',e=>{const f=e.target.files[0]; e.target.value=''; if(f) restore(f)});
 app.addEventListener('change',e=>{
   if(e.target.dataset.sort===undefined) return;
-  sortBy=e.target.value; localStorage.setItem('sort',sortBy); render();
+  sortBy=e.target.value; localStorage.setItem(sortKey,sortBy); render();
 });
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
@@ -583,10 +589,10 @@ function guestView(){
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+all().filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
+  const cards=()=>'<div class="g">'+sorted(all()).filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}">Bestellen</button></div>`).join('')+'</div>';
   return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
-    +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}</aside>`
+    +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}${hist?'':sortPicker()}</aside>`
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
 }
 function barView(){
