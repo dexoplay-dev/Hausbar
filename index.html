@@ -166,6 +166,8 @@ const firebaseConfig = {
   messagingSenderId: "192395960177",
   appId: "1:192395960177:web:9b7609e0f54d946cb720d0"
 };
+// Adresse des Cloudflare Workers (siehe worker/README.md), leer = Mitteilungen nur bei geöffneter App
+const PUSH_URL = "";
 // =============================================================
 const BASE=[{"n": "Lady Killer", "k": "Cocktail", "z": ["3 cl Gin", "1,5 cl Cointreau", "1,5 cl Apricot Brandy", "6 cl Maracujasaft", "6 cl Ananassaft"]}, {"n": "Big Ben", "k": "Cocktail", "z": ["5 cl Gin", "2 cl Zitronensaft", "4 cl Orangensaft", "1 cl Grenadine", "Bitter Lemon"]}, {"n": "Silver Moon", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Apricot Brandy", "6 cl Orangensaft"]}, {"n": "Mediteranée", "k": "Cocktail", "z": ["2 cl Gin", "2 cl Blue Curaçao", "Bitter Lemon"]}, {"n": "Coco Sunrise", "k": "Cocktail", "z": ["6 cl Malibu", "1 cl Grenadine", "10 cl Orangensaft"]}, {"n": "My Way", "k": "Cocktail", "z": ["3 cl Tequila", "2 cl Cointreau", "1 cl Zitronensaft", "1 Spritzer Blue Curaçao", "Bitter Lemon"]}, {"n": "Pina Colada", "k": "Cocktail", "z": ["4 cl brauner Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Pineapple Fizz", "k": "Cocktail", "z": ["5 cl weißer Rum", "3 cl Zitronensaft", "2 cl Zuckersirup", "6 cl Ananassaft", "Granini Zitrone"]}, {"n": "Mer du Sud", "k": "Cocktail", "z": ["4 cl Cointreau", "1 cl Blue Curaçao", "4 cl Ananassaft", "Ginger Ale"]}, {"n": "Bahia", "k": "Cocktail", "z": ["6 cl weißer Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Fire on Ice", "k": "Cocktail", "z": ["3 cl Cointreau", "2 cl brauner Rum", "2 cl Zitronensaft", "8 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Swimming Pool", "k": "Cocktail", "z": ["3 cl Vodka", "3 cl Blue Curaçao", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Mango Cooler", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Cointreau", "4 cl Orangensaft", "2 cl Zitronensaft", "4 cl Mangosaft", "Granini Orange"]}, {"n": "Coco Colada Spritz", "k": "Cocktail", "z": ["4 cl Bacardi Coconut", "50/50 Ananassaft & Wasser"]}, {"n": "Cocokiss", "k": "Cocktail", "z": ["4 cl Malibu", "2 cl weißer Rum", "1 cl Maracujasirup", "6 cl Orangensaft", "6 cl Ananassaft"]}, {"n": "Südsee", "k": "Cocktail", "z": ["4 cl Triple Sec Curaçao", "1 cl Blue Curaçao", "4 cl Ananassaft", "10 cl Ginger Ale"]}, {"n": "Tequila Sunrise", "k": "Cocktail", "z": ["6 cl Tequila", "10 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Planter's Punch", "k": "Cocktail", "z": ["1–2 cl Grenadine", "1 cl Zitronensaft", "3 cl Grapefruitsaft", "3 cl Orangensaft", "3 cl Ananassaft", "3 cl brauner Rum", "3 cl weißer Rum"]}, {"n": "Golden Gate Sling", "k": "Cocktail", "z": ["3 cl weißer Rum", "3 cl Cointreau", "3 cl Zitronensaft", "2 cl Grenadine", "Granini Orange"]}, {"n": "Springtime Cooler 1985", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Blue Curaçao", "6 cl Orangensaft", "3 cl Zitronensaft", "1 cl Zuckersirup"]}, {"n": "Turn off the Lights", "k": "Cocktail", "z": ["2 cl brauner Rum", "2 cl Vodka", "2 cl Tequila", "1 cl Triple Sec Curaçao", "10 cl Orangensaft", "Einige Tropfen Grenadine"]}, {"n": "Long Island Ice Tea", "k": "Cocktail", "z": ["2 cl Vodka", "2 cl Tequila", "2 cl Bacardi", "2 cl Gin", "3 cl Zitronensaft", "2 cl Zuckersirup", "Cola"]}, {"n": "Barbados Sunrise", "k": "Cocktail", "z": ["6 cl brauner Rum", "3 cl Limettensaft", "6 cl Orangensaft", "5 cl Maracujanektar", "obenauf: 2 cl Grenadine"]}, {"n": "Bahama Mama", "k": "Cocktail", "z": ["3 cl brauner Rum", "3 cl weißer Rum", "6 cl Orangensaft", "2 cl Kokossirup", "2 cl Zitronensaft", "1 cl Grenadine"]}, {"n": "Sunset in Bora Bora", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Red Orange", "1 BL Grenadine", "6 cl Maracujanektar", "7 cl Orangensaft"]}, {"n": "Green Wonder", "k": "Cocktail", "z": ["3 cl Apricot Brandy", "2 cl Blue Curaçao", "2 cl Limettensaft", "6 cl Orangensaft", "6 cl Maracujasaft"]}, {"n": "Sunset in Maui", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Triple Sec", "1 BL Grenadine", "6 cl Maracujasaft", "7 cl Orangensaft"]}, {"n": "Californian", "k": "Mocktail", "z": ["2 cl Mangosirup", "2 cl Limettensirup", "8 cl Grapefruitsaft", "8 cl Orangensaft"]}, {"n": "Pussy Foot", "k": "Mocktail", "z": ["2 cl Grenadine", "6 cl Ananassaft", "6 cl Orangensaft", "6 cl Grapefruitsaft"]}, {"n": "Fruit Punch", "k": "Mocktail", "z": ["2 cl Grenadine", "4 cl Maracujasaft", "4 cl Ananassaft", "4 cl Orangensaft", "4 cl Grapefruitsaft"]}, {"n": "Virgin Colada", "k": "Mocktail", "z": ["2 cl Kokossirup", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Blaue Nuss", "k": "Mocktail", "z": ["1 cl Blue Curaçao (alkoholfrei!)", "2 cl Kokossirup", "2 cl Zitronensaft", "12 cl Ananassaft"]}, {"n": "Trinidad", "k": "Mocktail", "z": ["1 cl Grenadine", "8 cl Ananassaft", "8 cl Orangensaft", "4 cl Kokossirup"]}, {"n": "Florida", "k": "Mocktail", "z": ["2 cl Grenadine", "2 cl Zitronensaft", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Virgin Swimming Pool", "k": "Mocktail", "z": ["2 cl Kokossirup", "2 cl Blue Curaçao (alkoholfrei!)", "14 cl Ananassaft"]}, {"n": "Softie", "k": "Mocktail", "z": ["4 cl Zitronensaft", "4 cl Orangensaft", "4 cl Maracujasirup", "Granini Limette-Zitrone oder Granini Orange"]}, {"n": "Blue Boat", "k": "Mocktail", "z": ["4 cl Blue Curaçao (alkoholfrei!)", "2 cl Zitronensaft", "4 cl Orangensaft", "Granini Limette-Zitrone"]}, {"n": "Florida Sun", "k": "Mocktail", "z": ["2 cl Zitronensaft", "5 cl Orangensaft", "5 cl Ananassaft", "5 cl Grapefruitsaft", "2 cl Maracujasirup"]}, {"n": "Mango Lady", "k": "Mocktail", "z": ["2 cl Mangosirup", "8 cl Orangensaft", "Bitter Lemon"]}, {"n": "Snake River", "k": "Mocktail", "z": ["2 cl Maracujasirup", "6 cl Grapefruitsaft", "Bitter Lemon"]}];
 const app=document.getElementById('app'), bar=/\/bar(\.html)?$/.test(location.pathname)||location.hash==='#bar';
@@ -189,13 +191,14 @@ async function cloud(){
     else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},fail)};
   if(!bar) mine.forEach(o=>watch(o.id));
   let stop;
-  U.onAuthStateChanged(auth,u=>{logged=!!u; stop&&stop(); stop=null;
+  U.onAuthStateChanged(auth,u=>{logged=!!u; if(u) enablePush(); stop&&stop(); stop=null;
     if(u||!bar) stop=F.onSnapshot(F.collection(db,'orders'),s=>{
       const n=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>x.t-y.t); ding(n); orders=n; render()},fail);
     render()});
   return {
-    add:async o=>{const r=await F.addDoc(F.collection(db,'orders'),o); watch(r.id); return r.id},
-    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).catch(fail),
+    add:async o=>{const r=await F.addDoc(F.collection(db,'orders'),o); watch(r.id); pushOrder(r.id); return r.id},
+    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).then(()=>pushCall('done',{id}).catch(e=>console.log(e.message)),fail),
+    token:()=>auth.currentUser?.getIdToken(),
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
     fav:(id,v)=>(v?F.setDoc(F.doc(db,'favorites',id),v):F.deleteDoc(F.doc(db,'favorites',id))).catch(fail),
@@ -475,10 +478,45 @@ function notify(text){
   const t=document.getElementById('toast'); t.textContent=text; t.hidden=false;
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,10000);
   beep(); navigator.vibrate?.(200);
-  if(window.Notification&&Notification.permission==='granted')
+  // Mit Push kommt die Systemmitteilung vom Worker, sonst wäre sie doppelt
+  if(!pushSub&&window.Notification&&Notification.permission==='granted')
     sw?.ready.then(r=>r.showNotification('Hausbar',{body:text,icon:'icon-192.png'})).catch(()=>{});
 }
-const bell=()=>window.Notification&&sw&&Notification.permission==='default'?'<button class="f" data-bell="1">🔔 Benachrichtigungen einschalten</button>':'';
+// Echtes Push über den Cloudflare Worker, kommt auch bei geschlossener App
+let pushSub=null, pushBusy=null;
+async function pushCall(path,body){
+  if(!PUSH_URL||!firebaseConfig) return;
+  const r=await fetch(PUSH_URL.replace(/\/+$/,'')+'/'+path,body?{method:'POST',body:JSON.stringify(body),keepalive:true}:{});
+  const d=await r.json(); if(!r.ok) throw new Error(d.error); return d;
+}
+const pushOrder=id=>pushCall('order',{id,sub:pushSub}).catch(e=>console.log(e.message));
+const canPush=()=>PUSH_URL&&firebaseConfig&&sw&&window.PushManager&&window.Notification;
+function enablePush(){
+  if(!canPush()||Notification.permission!=='granted'||bar&&!logged) return Promise.resolve(false);
+  return pushBusy||=(async()=>{
+    try{
+      const {key}=await pushCall('key'), reg=await sw.ready;
+      let s=await reg.pushManager.getSubscription();
+      const old=s&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      if(s&&old!==key){await s.unsubscribe(); s=null}
+      s||=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      if(bar) await pushCall('bar',{sub:s,token:await api.token()});
+      pushSub=s.toJSON();
+      if(!bar) mine.filter(o=>!o.done).forEach(o=>pushOrder(o.id));
+      return true;
+    }catch(e){console.log('Push:',e.message); enablePush.error=e.message; return false}
+    finally{pushBusy=null; render()}
+  })();
+}
+const bell=()=>{
+  const b='<button class="f" data-bell="1">🔔 Benachrichtigungen einschalten</button>', p=window.Notification&&sw&&Notification.permission;
+  if(p==='default') return b;
+  if(!PUSH_URL||!firebaseConfig) return '';
+  if(p==='denied') return '<p><small>🔕 Benachrichtigungen sind für diese App in den Geräte-Einstellungen gesperrt.</small></p>';
+  if(p==='granted') return canPush()&&!pushSub&&!pushBusy?b:'';
+  return /iP(hone|ad|od)|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
+    ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.</small></p>':'';
+};
 function ready(m,done){
   if(done&&!m.done){notify('✅ Dein '+m.drink+' ist fertig, bitte abholen.'); m.done=true; localStorage.setItem('mine',JSON.stringify(mine))}
 }
@@ -669,7 +707,13 @@ app.addEventListener('click',async e=>{
       mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
   }
   if(d.done) api.done(d.done);
-  if(d.bell){await Notification.requestPermission(); render(); if(Notification.permission==='granted') notify('🔔 Benachrichtigungen sind an.')}
+  if(d.bell){
+    await Notification.requestPermission(); render();
+    if(Notification.permission==='granted'){
+      if(!canPush()||await enablePush()) notify('🔔 Benachrichtigungen sind an.');
+      else ask('Benachrichtigungen bei geschlossener App konnten nicht eingeschaltet werden: '+enablePush.error,'OK',false);
+    }
+  }
   if(d.fav){
     const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
     const id=favId(name), old=favs[id]?.drink;
@@ -689,5 +733,5 @@ app.addEventListener('click',async e=>{
   }
 });
 addEventListener('hashchange',()=>location.reload());
-api=firebaseConfig?await cloud():local(); render();
+api=firebaseConfig?await cloud():local(); if(!bar) enablePush(); render();
 </script></body></html>
