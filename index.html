@@ -384,7 +384,7 @@ const bare=z=>z.trim().replace(/^obenauf:\s*/i,'').replace(/^50\s*\/\s*50\s+/,''
   .replace(/^(ca\.\s*)?[\d½¼¾.,\/]+(\s*[–-]\s*[\d½¼¾.,]+)?\s*((cl|ml|l|bl|el|tl|g|x|barlöffel|spritzer|dash|tropfen|stück|scheiben?)(?![a-zäöü]))?\.?\s*/i,'')
   .replace('(alkoholfrei!)','(alkoholfrei)').trim();
 const GROUPS=['Spirituosen & Liköre','Säfte','Sirup','Sonstiges'];
-const group=n=>/alkoholfrei/i.test(n)?3:/sirup|grenadine/i.test(n)?2:/saft|nektar/i.test(n)?1:/gin\b|rum|vodka|wodka|tequila|malibu|bacardi|brandy|cointreau|triple|curaçao|likör|whisk|amaretto|campari|aperol|sekt|prosecco/i.test(n)?0:3;
+const group=n=>/alkoholfrei/i.test(n)?3:/sirup|grenadine/i.test(n)?2:/saft|nektar/i.test(n)?1:/gin\b|rum|vodka|wodka|tequila|malibu|bacardi|brandy|cointreau|triple|curaçao|likör|whisk|amaretto|campari|aperol|sekt|prosecco|red orange|cognac|cognak|kognak|weinbrand|armagnac|calvados|grappa|korn|schnaps|wermut|vermouth|martini|absinth|pernod|sambuca|baileys|kahl[uú]a|champagner|wein\b/i.test(n)?0:3;
 function shopList(){
   const items=new Map();
   all().filter(r=>!menu.off.includes(r.n)).forEach(r=>r.z.forEach(z=>{
