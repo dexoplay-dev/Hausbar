@@ -118,6 +118,10 @@ dialog p:focus{outline:none}
 [data-style="speakeasy"] .g .c::after{content:none}
 [data-style="speakeasy"] .g .c h3,[data-style="speakeasy"] .head{padding-right:0}
 [data-style="speakeasy"] .heart.on{color:#ff5a64}
+.shop{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:start}
+.shop label{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid #8883;cursor:pointer}
+.shop input{width:24px;height:24px;flex:none;margin:0}
+.shop input:checked+span{text-decoration:line-through;opacity:.55}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
@@ -372,6 +376,31 @@ const bell=()=>window.Notification&&sw&&Notification.permission==='default'?'<bu
 function ready(m,done){
   if(done&&!m.done){notify('✅ Dein '+m.drink+' ist fertig, bitte abholen.'); m.done=true; localStorage.setItem('mine',JSON.stringify(mine))}
 }
+// Einkaufsliste: Zutaten aller aktiven Drinks ohne Mengen
+const have=new Set((()=>{try{return JSON.parse(localStorage.getItem('have')||'[]')}catch(e){return []}})());
+const saveHave=()=>{try{localStorage.setItem('have',JSON.stringify([...have]))}catch(e){}};
+const bare=z=>z.trim().replace(/^obenauf:\s*/i,'').replace(/^50\s*\/\s*50\s+/,'')
+  .replace(/^(einige |ein paar )?(tropfen|spritzer|schuss|dash)\s+/i,'')
+  .replace(/^(ca\.\s*)?[\d½¼¾.,\/]+(\s*[–-]\s*[\d½¼¾.,]+)?\s*((cl|ml|l|bl|el|tl|g|x|barlöffel|spritzer|dash|tropfen|stück|scheiben?)(?![a-zäöü]))?\.?\s*/i,'')
+  .replace('(alkoholfrei!)','(alkoholfrei)').trim();
+const GROUPS=['Spirituosen & Liköre','Säfte','Sirup','Sonstiges'];
+const group=n=>/alkoholfrei/i.test(n)?3:/sirup|grenadine/i.test(n)?2:/saft|nektar/i.test(n)?1:/gin\b|rum|vodka|wodka|tequila|malibu|bacardi|brandy|cointreau|triple|curaçao|likör|whisk|amaretto|campari|aperol|sekt|prosecco/i.test(n)?0:3;
+function shopList(){
+  const items=new Map();
+  all().filter(r=>!menu.off.includes(r.n)).forEach(r=>r.z.forEach(z=>{
+    const parts=/^50\s*\/\s*50/.test(z)?bare(z).split('&'):[bare(z)];
+    parts.map(p=>p.trim()).filter(p=>p&&p.toLowerCase()!=='wasser').forEach(p=>items.set(p.toLowerCase(),p));
+  }));
+  // „A oder B“ weglassen, wenn beides ohnehin auf der Liste steht
+  items.forEach((v,k)=>{const p=k.split(' oder '); if(p.length>1&&p.every(x=>items.has(x))) items.delete(k)});
+  return [...items.values()].sort((a,b)=>a.localeCompare(b,'de'));
+}
+function shopView(){
+  const list=shopList(), n=all().filter(r=>!menu.off.includes(r.n)).length;
+  if(!list.length) return '<p>Keine aktiven Drinks.</p>';
+  return `<p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><nav><button class="p" data-share="1">📤 Fehlendes teilen</button><button data-clearhave="1">Alle Haken entfernen</button></nav><div class="shop">`
+    +GROUPS.map((g,i)=>{const l=list.filter(x=>group(x)===i);return l.length?`<div class="c"><h3>${g}</h3>${l.map(x=>`<label><input type="checkbox" data-have="${esc(x)}" ${have.has(x.toLowerCase())?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div>`:''}).join('')+'</div>';
+}
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -383,6 +412,10 @@ function stylePicker(){
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
 document.getElementById('toast').addEventListener('click',e=>e.target.hidden=true);
+app.addEventListener('change',e=>{
+  const x=e.target.dataset.have; if(!x) return;
+  e.target.checked?have.add(x.toLowerCase()):have.delete(x.toLowerCase()); saveHave();
+});
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
   api.login(f.username.value.trim(),f.password.value);
@@ -407,11 +440,13 @@ function guestView(){
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
   let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle>'
-    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['shop','Einkauf'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
   if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
       return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}<button class="p f" data-done="${esc(o.id)}">Fertig</button></div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
+  } else if(tab==='shop'){
+    h+=shopView();
   } else if(tab==='history'){
     h+=historyView(true);
   } else if(tab==='photos'){
@@ -430,6 +465,14 @@ app.addEventListener('click',async e=>{
   if(d.filter){filter=d.filter; if(filter!=='history')kind=filter; render(); scrollTo(0,0)}
   if(d.page){filter=kind;render();scrollTo(0,0)}
   if(d.tab){tab=d.tab;render()}
+  if(d.clearhave){have.clear();saveHave();render()}
+  if(d.share){
+    const miss=shopList().filter(x=>!have.has(x.toLowerCase()));
+    if(!miss.length) return ask('Alles abgehakt, nichts fehlt.','OK',false);
+    const text='Einkaufsliste Hausbar\n'+miss.map(x=>'• '+x).join('\n');
+    if(navigator.share) navigator.share({text}).catch(()=>{});
+    else navigator.clipboard.writeText(text).then(()=>notify('Liste kopiert.'),()=>ask(text,'OK',false));
+  }
   if(d.order){
     const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
     if(!await ask(d.order+' bestellen?','Bestellen')) return;
