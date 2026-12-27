@@ -89,10 +89,21 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style] .g .c .head h3{padding-right:0}
 [data-style] .head{padding-right:52px}
 .addphoto{flex-shrink:0;width:34px;height:34px;min-height:0;padding:0;font-size:15px;border-radius:17px}
-#crop{width:min(460px,calc(100vw - 24px));padding:16px}
-#crop canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:move}
-#crop input{width:100%;margin:8px 0 14px;padding:0;min-height:44px}
-#crop p{margin:0 0 10px;font-size:16px}
+/* Foto-Bearbeitung, am Handy bildschirmfüllend */
+#crop{padding:0;border:0;background:#17120f;color:#fff;overflow:hidden;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0}
+#crop[open]{display:flex;flex-direction:column}
+.cropkopf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.cropkopf h2{margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cropkopf h2:focus{outline:none}
+#crop button{flex:none}
+#crop button:not(.p){background:#352b26;color:#fff;border-color:transparent}
+#buehne{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#buehne:active{cursor:grabbing}
+#crop .crophilfe{text-align:center;margin:8px 12px;font-size:15px;font-weight:400;line-height:1.35;color:#e5d8cd}
+.werkzeug{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+#crop .werkzeug button{padding:8px 2px;font-size:13px;font-weight:600;line-height:1.2}
+.werkzeug svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px) and (min-height:600px){#crop{width:640px;height:620px;border-radius:22px}}
 #edit textarea{resize:vertical}
 #edit form:last-child button{width:100%}
 #edit form:has([hidden]){display:none}
@@ -124,7 +135,10 @@ dialog p:focus{outline:none}
 .shop input:checked+span{text-decoration:line-through;opacity:.55}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
-<dialog id="crop"><p></p><canvas width="800" height="450"></canvas><input type="range" min="1" max="3" step="0.01" aria-label="Zoom"><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="cropok">Speichern</button></form></dialog>
+<dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
+<canvas id="buehne" tabindex="0" aria-label="Bildausschnitt. Mit den Pfeiltasten schieben, mit Plus und Minus zoomen."></canvas>
+<p class="crophilfe"></p>
+<div class="werkzeug"><button data-w="drehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19.5 3v5h-5"/></svg>Drehen</button><button data-w="ganz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="ganztext">Ganzes Foto</span></button><button data-w="minus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Kleiner</button><button data-w="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Größer</button></div></dialog>
 <dialog id="edit"><p tabindex="-1" autofocus></p><select class="f" aria-label="Art"><option>Cocktail</option><option>Mocktail</option></select><textarea class="f" rows="8" aria-label="Zutaten, eine pro Zeile"></textarea><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="app">Lädt …</div>
@@ -298,32 +312,97 @@ function search(){
 app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',e.target.value.trim().slice(0,30));
   if(e.target.id==='q'||e.target.id==='name')search()});
 const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
-// Ausschnitt wählen: Bild ziehen und zoomen, Ergebnis 800 x 450
-async function crop(file){
-  const url=URL.createObjectURL(file), i=new Image(); i.src=url; await i.decode();
-  const d=document.getElementById('crop'), c=d.querySelector('canvas'), z=d.querySelector('input'), x2=c.getContext('2d');
-  const base=Math.max(800/i.naturalWidth,450/i.naturalHeight);
-  let k=base, x=(800-i.naturalWidth*k)/2, y=(450-i.naturalHeight*k)/2, last=null;
-  const draw=()=>{x=Math.min(0,Math.max(800-i.naturalWidth*k,x)); y=Math.min(0,Math.max(450-i.naturalHeight*k,y));
-    x2.drawImage(i,x,y,i.naturalWidth*k,i.naturalHeight*k)};
-  z.value=1; z.oninput=()=>{const n=base*z.value; x=400-(400-x)*n/k; y=225-(225-y)*n/k; k=n; draw()};
-  c.onpointerdown=e=>{last=e; c.setPointerCapture(e.pointerId)};
-  c.onpointermove=e=>{if(!last)return; const f=800/c.clientWidth; x+=(e.clientX-last.clientX)*f; y+=(e.clientY-last.clientY)*f; last=e; draw()};
-  c.onpointerup=c.onpointercancel=()=>last=null;
-  d.querySelector('p').textContent='Bild zum Verschieben ziehen, unten zoomen.'+(bar?'':' Alle mit dem Link können das Foto sehen.');
-  draw(); d.returnValue=''; d.showModal();
-  await new Promise(r=>d.addEventListener('close',r,{once:true}));
-  URL.revokeObjectURL(url);
-  if(d.returnValue!=='ok') return null;
-  let q=.75, data=c.toDataURL('image/jpeg',q);
-  while(data.length>=290000&&q>.3) data=c.toDataURL('image/jpeg',q-=.1);
-  return data;
-}
+// Foto bearbeiten: schieben, mit zwei Fingern zoomen, drehen, ganzes Foto zeigen. Ergebnis 800 x 450
+// Alle Maße in Bildpunkten des fertigen Fotos (B x H), die Bühne zeigt sie verkleinert.
+const crop=(()=>{
+  const $=id=>document.getElementById(id), B=800, H=450, d=$('crop'), c=$('buehne'), finger=new Map();
+  let bild=null, klein=null, k=1, x=0, y=0, tipp=0, tippOrt=null;
+  const leinwand=(b,h)=>{const l=document.createElement('canvas'); l.width=b; l.height=h; return l};
+  const voll=()=>Math.max(B/bild.width,H/bild.height), ganz=()=>Math.min(B/bild.width,H/bild.height), istGanz=()=>k<voll()*.999;
+  const halten=()=>{const b=bild.width*k, h=bild.height*k; // kein leerer Rand, solange das Foto groß genug ist, sonst mittig
+    x=b<=B?(B-b)/2:Math.min(0,Math.max(B-b,x)); y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y))};
+  const zoom=(n,px=B/2,py=H/2)=>{n=Math.min(voll()*6,Math.max(ganz(),n)); x=px-(px-x)*n/k; y=py-(py-y)*n/k; k=n; halten(); zeigen()};
+  const mitte=n=>{k=n; x=(B-bild.width*n)/2; y=(H-bild.height*n)/2; halten(); zeigen()};
+  const nimm=l=>{bild=l; const s=12/Math.min(l.width,l.height); klein=leinwand(Math.max(1,Math.round(l.width*s)),Math.max(1,Math.round(l.height*s)));
+    const g=klein.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(l,0,0,klein.width,klein.height)};
+  const male=(g,f)=>{ // weicher Hintergrund aus dem Bild selbst, darüber das Foto
+    g.imageSmoothingQuality='high'; const v=Math.max(B/klein.width,H/klein.height)*1.1;
+    g.drawImage(klein,(B-klein.width*v)/2*f,(H-klein.height*v)/2*f,klein.width*v*f,klein.height*v*f);
+    if(istGanz()){g.fillStyle='#0003'; g.fillRect(0,0,B*f,H*f)}
+    g.drawImage(bild,x*f,y*f,bild.width*k*f,bild.height*k*f)};
+  const rahmen=()=>{const b=c.clientWidth, h=c.clientHeight, rb=Math.max(40,Math.min(b-24,(h-24)*B/H)); return {b,h,rb,rh:rb*H/B,rx:(b-rb)/2,ry:(h-rb*H/B)/2,f:rb/B}};
+  function zeigen(){
+    if(!bild||!d.open) return;
+    const r=rahmen(), p=Math.min(3,devicePixelRatio||1), g=c.getContext('2d'), w=Math.round(r.b*p), h=Math.round(r.h*p);
+    if(c.width!==w||c.height!==h){c.width=w; c.height=h}
+    g.setTransform(p,0,0,p,0,0); g.clearRect(0,0,r.b,r.h);
+    g.globalAlpha=.3; g.drawImage(bild,r.rx+x*r.f,r.ry+y*r.f,bild.width*k*r.f,bild.height*k*r.f); g.globalAlpha=1;
+    g.save(); g.translate(r.rx,r.ry); g.beginPath(); g.rect(0,0,r.rb,r.rh); g.clip(); male(g,r.f); g.restore();
+    if(finger.size){g.strokeStyle='#fff8'; g.lineWidth=1; g.beginPath();
+      for(const i of [1,2]){g.moveTo(r.rx+r.rb*i/3,r.ry); g.lineTo(r.rx+r.rb*i/3,r.ry+r.rh); g.moveTo(r.rx,r.ry+r.rh*i/3); g.lineTo(r.rx+r.rb,r.ry+r.rh*i/3)}
+      g.stroke()}
+    g.strokeStyle='#fff'; g.lineWidth=2; g.strokeRect(r.rx,r.ry,r.rb,r.rh);
+    $('ganztext').textContent=istGanz()?'Ausfüllen':'Ganzes Foto';
+  }
+  const punkt=e=>{const q=c.getBoundingClientRect(), r=rahmen(); return {x:(e.clientX-q.left-r.rx)/r.f,y:(e.clientY-q.top-r.ry)/r.f}};
+  const drehen=()=>{const war=istGanz(), l=leinwand(bild.height,bild.width), g=l.getContext('2d'); g.translate(l.width,0); g.rotate(Math.PI/2); g.drawImage(bild,0,0); nimm(l); mitte(war?ganz():voll())};
+  c.addEventListener('pointerdown',e=>{
+    if(!bild||finger.size>1) return;
+    try{c.setPointerCapture(e.pointerId)}catch{}
+    const p=punkt(e);
+    if(finger.size) tipp=0;
+    else{
+      if(e.timeStamp-tipp<300&&tippOrt&&Math.hypot(p.x-tippOrt.x,p.y-tippOrt.y)<56){zoom(k>voll()*1.2?voll():voll()*2.2,p.x,p.y); tipp=0} else tipp=e.timeStamp;
+      tippOrt=p;
+    }
+    finger.set(e.pointerId,p); zeigen();
+  });
+  c.addEventListener('pointermove',e=>{
+    if(!bild||!finger.has(e.pointerId)) return;
+    const alt=[...finger.values()]; finger.set(e.pointerId,punkt(e)); const neu=[...finger.values()];
+    if(neu.length===1){x+=neu[0].x-alt[0].x; y+=neu[0].y-alt[0].y; halten(); zeigen(); return}
+    const m=l=>({x:(l[0].x+l[1].x)/2,y:(l[0].y+l[1].y)/2}), w=l=>Math.max(1,Math.hypot(l[0].x-l[1].x,l[0].y-l[1].y)), a=m(alt), b=m(neu);
+    x+=b.x-a.x; y+=b.y-a.y; zoom(k*w(neu)/w(alt),b.x,b.y);
+  });
+  for(const n of ['pointerup','pointercancel','lostpointercapture']) c.addEventListener(n,e=>{if(finger.delete(e.pointerId)) zeigen()});
+  c.addEventListener('wheel',e=>{e.preventDefault(); if(!bild) return; const p=punkt(e); zoom(k*Math.exp(-e.deltaY*.002),p.x,p.y)},{passive:false});
+  c.addEventListener('keydown',e=>{
+    const s={ArrowLeft:[25,0],ArrowRight:[-25,0],ArrowUp:[0,25],ArrowDown:[0,-25]}[e.key];
+    if(s){x+=s[0]; y+=s[1]; halten(); zeigen()} else if(e.key==='+') zoom(k*1.15); else if(e.key==='-') zoom(k/1.15); else return;
+    e.preventDefault();
+  });
+  new ResizeObserver(zeigen).observe(c);
+  d.addEventListener('click',e=>{
+    const w=e.target.closest('[data-w]')?.dataset.w; if(!w||!bild) return;
+    if(w==='drehen') drehen(); else if(w==='ganz') mitte(istGanz()?voll():ganz()); else zoom(k*(w==='plus'?1.2:1/1.2));
+  });
+  $('cropno').onclick=()=>d.close('no'); $('cropok').onclick=()=>d.close('ok');
+  return async(file,titel)=>{
+    const url=URL.createObjectURL(file);
+    try{
+      const i=new Image(); i.src=url; await i.decode();
+      const s=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight)), l=leinwand(Math.round(i.naturalWidth*s),Math.round(i.naturalHeight*s)), g=l.getContext('2d');
+      g.fillStyle='#fff'; g.fillRect(0,0,l.width,l.height); g.drawImage(i,0,0,l.width,l.height); nimm(l);
+    }finally{URL.revokeObjectURL(url)}
+    $('croptitel').textContent=titel;
+    d.querySelector('.crophilfe').textContent='Schieben mit einem Finger, zoomen mit zwei.'+(bar?'':' Alle mit dem Link können das Foto sehen.');
+    d.returnValue=''; d.showModal(); mitte(voll());
+    await new Promise(r=>d.addEventListener('close',r,{once:true}));
+    let data=null;
+    if(d.returnValue==='ok'){
+      const l=leinwand(B,H); male(l.getContext('2d'),1);
+      let q=.8; data=l.toDataURL('image/jpeg',q);
+      while(data.length>=290000&&q>.3) data=l.toDataURL('image/jpeg',q-=.1);
+    }
+    bild=klein=null; finger.clear();
+    return data;
+  };
+})();
 document.getElementById('file').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!photoFor) return;
   const n=photoFor;
   try{
-    const data=await crop(f);
+    const data=await crop(f,n);
     if(data) await api.photo(n,data);
   }catch(x){fail(x)}
 });
