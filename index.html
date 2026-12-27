@@ -155,7 +155,6 @@ dialog p:focus{outline:none}
 <div id="foot" aria-hidden="true"></div>
 <input id="file" type="file" accept="image/*" hidden>
 <dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 // ===== HIER EINTRAGEN (leer = Testmodus auf einem Gerät) =====
 const firebaseConfig = {
@@ -176,15 +175,28 @@ let favs={}, photos={}, photoFor=null, menu={off:[],own:[]}, orders=[], tab='ord
 let mine=JSON.parse(localStorage.getItem('mine')||'[]');
 const all=()=>[...BASE,...menu.own].map(r=>menu.edits?.[r.n]?{...r,...menu.edits[r.n]}:r);
 
+// Was schon vom Server geladen ist. Vorher darf nichts gespeichert werden, sonst überschreibt eine leere Karte die echte
+const got={menu:false,photos:false,favs:false,orders:false};
+// Name auf 30 Zeichen kürzen, ohne ein Emoji in der Mitte zu zerschneiden
+const clip=n=>n.trim().slice(0,30).replace(/[\uD800-\uDBFF]$/,'');
+
 async function cloud(){
   const v='https://www.gstatic.com/firebasejs/12.0.0/';
   const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(v+'firebase-'+m+'.js')));
-  const a=A.initializeApp(firebaseConfig), db=F.getFirestore(a), auth=U.getAuth(a);
+  const a=A.initializeApp(firebaseConfig), db=F.initializeFirestore(a,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}), auth=U.getAuth(a);
   const mref=F.doc(db,'menu','main'), seen={};
-  F.onSnapshot(mref,s=>{menu={off:[],own:[],...s.data()};render()},fail);
-  F.onSnapshot(F.collection(db,'photos'),s=>{photos={};s.docs.forEach(d=>photos[decodeURIComponent(d.id)]=d.data().data);render()},fail);
+  // Erst kommt der Zwischenspeicher, dann der Server. Reine Statuswechsel ohne neue Daten zeichnen nicht neu
+  const sync=(ref,key,cb,err=fail)=>{let first=true; return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
+    const fresh=!s.metadata.fromCache&&!got[key]; if(fresh) got[key]=true;
+    if(!first&&!fresh&&s.docChanges&&!s.docChanges().length) return;
+    first=false; cb(s); render()},err)};
+  sync(mref,'menu',s=>{menu={off:[],own:[],...s.data()}});
+  // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
+  sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{photos[decodeURIComponent(d.id)]=d.data().data}catch(e){}})});
   // Fehler hier still lassen, falls die Regel noch fehlt
-  F.onSnapshot(F.collection(db,'favorites'),s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data());render()},e=>console.log(e.message));
+  sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data())},e=>{got.favs=true;console.log(e.message);render()});
+  // Neue Bestellungen tragen die Uhrzeit des Servers, ältere eine Zahl vom Gäste-Handy
+  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); return o};
   const pref=n=>F.doc(db,'photos',encodeURIComponent(n));
   const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
     const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
@@ -192,18 +204,24 @@ async function cloud(){
   if(!bar) mine.forEach(o=>watch(o.id));
   let stop;
   U.onAuthStateChanged(auth,u=>{logged=!!u; if(u) enablePush(); stop&&stop(); stop=null;
-    if(u||!bar) stop=F.onSnapshot(F.collection(db,'orders'),s=>{
-      const n=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>x.t-y.t); ding(n); orders=n; render()},fail);
+    if(u||!bar) stop=sync(F.collection(db,'orders'),'orders',s=>{
+      const n=s.docs.map(order).sort((x,y)=>x.t-y.t);
+      if(s.size||!s.metadata.fromCache) ding(n); // leerer Zwischenspeicher zählt nicht als erster Stand
+      orders=n});
     render()});
   return {
-    add:async o=>{const r=await F.addDoc(F.collection(db,'orders'),o); watch(r.id); pushOrder(r.id); return r.id},
+    add:async o=>{
+      const c=F.collection(db,'orders');
+      // Falls die Regeln eine Zahl verlangen, wie früher die Uhrzeit des Handys nehmen
+      const r=await F.addDoc(c,{...o,t:F.serverTimestamp()}).catch(e=>{if(e.code!=='permission-denied') throw e; return F.addDoc(c,o)});
+      watch(r.id); pushOrder(r.id); return r.id},
     done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).then(()=>pushCall('done',{id}).catch(e=>console.log(e.message)),fail),
     token:()=>auth.currentUser?.getIdToken(),
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
     fav:(id,v)=>(v?F.setDoc(F.doc(db,'favorites',id),v):F.deleteDoc(F.doc(db,'favorites',id))).catch(fail),
     photo:(n,data)=>(data?F.setDoc(pref(n),{data}):F.deleteDoc(pref(n))).catch(fail),
-    save:()=>F.setDoc(mref,menu).catch(fail),
+    save:()=>got.menu?F.setDoc(mref,menu).catch(fail):ask('Die Karte ist noch nicht geladen. Bitte gleich nochmal versuchen.','OK',false),
     restore:async d=>{
       await F.setDoc(mref,d.menu);
       for(const [n,data] of Object.entries(d.photos)) await F.setDoc(pref(n),{data});
@@ -215,7 +233,16 @@ async function cloud(){
         if(done||rating) await F.updateDoc(r,{done,...(rating?{rating}:{})});
       }
     },
-    login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(fail)
+    login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(e=>ask({
+      'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'E-Mail oder Passwort ist falsch.',
+      'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.','auth/too-many-requests':'Zu viele Versuche. Bitte warte ein paar Minuten.',
+      'auth/network-request-failed':'Keine Verbindung zum Internet.'}[e.code]||'Anmelden hat nicht geklappt: '+e.message,'OK',false)),
+    logout:async()=>{
+      flushDone();
+      // Ohne Abo beim Browser stellt der Push-Dienst nichts mehr zu, der Worker räumt das Gerät dann selbst auf
+      try{await (await (await sw?.getRegistration())?.pushManager?.getSubscription())?.unsubscribe()}catch(e){console.log(e.message)}
+      pushSub=null; await U.signOut(auth);
+    }
   };
 }
 function local(){
@@ -226,6 +253,7 @@ function local(){
     mine=mine.filter(m=>n.some(o=>o.id===m.id));
     mine.forEach(m=>{const o=n.find(o=>o.id===m.id);ready(m,o?.done);m.done=o?.done;m.rating=o?.rating})};
   const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
+  for(const k in got) got[k]=true;
   logged=true; load(); addEventListener('storage',()=>{load();render()});
   return {
     add:async o=>{const id=Date.now()+'';orders.push({id,...o});put();return id},
@@ -315,11 +343,14 @@ function render(){
   if(keep) document.getElementById(keep.id)?.focus();
   search();
   const q=document.getElementById('qr');
-  if(q&&window.QRCode) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,''),width:220,height:220});
+  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,''),width:220,height:220})},
+    ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
 }
+let qrLib=null;
+const loadQR=()=>qrLib||=new Promise((ok,no)=>{const e=document.createElement('script'); e.src='qrcode.min.js'; e.onload=ok; e.onerror=()=>{qrLib=null;no()}; document.head.append(e)});
 function search(){
   const words=(document.getElementById('q')?.value||'').toLowerCase().split(/\s+/).filter(Boolean);
-  const me=(document.getElementById('name')?.value||'').trim().toLowerCase();
+  const me=clip(document.getElementById('name')?.value||'').toLowerCase();
   const own=orders.filter(o=>me&&o.name.trim().toLowerCase()===me).sort((a,b)=>a.t-b.t);
   app.querySelectorAll('[data-s]').forEach(e=>{
     let hide=!words.every(w=>e.dataset.s.toLowerCase().includes(w));
@@ -339,7 +370,7 @@ function search(){
   });
   app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
 }
-app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',e.target.value.trim().slice(0,30));
+app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',clip(e.target.value));
   if(e.target.id==='q'||e.target.id==='name')search()});
 const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
 // Foto bearbeiten: schieben, mit zwei Fingern zoomen, drehen, ganzes Foto zeigen. Ergebnis 800 x 450
@@ -440,22 +471,25 @@ function editRecipe(name){
   const d=document.getElementById('edit'), r=all().find(r=>r.n===name), k=d.querySelector('select'), t=d.querySelector('textarea');
   d.querySelector('p').textContent=name; k.value=r.k; t.value=r.z.join('\n');
   document.getElementById('editreset').hidden=!menu.edits?.[name];
+  t.setCustomValidity(''); t.oninput=()=>t.setCustomValidity('');
+  // Ohne Zutaten bleibt das Fenster offen, damit nichts verloren geht
+  document.getElementById('editok').onclick=e=>{if(!t.value.trim()){e.preventDefault(); t.setCustomValidity('Bitte mindestens eine Zutat eingeben.'); t.reportValidity()}};
   d.returnValue=''; d.showModal();
   d.addEventListener('close',async()=>{
     const z=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
-    if(d.returnValue==='ok'){ if(!z.length) return ask('Bitte mindestens eine Zutat eingeben.','OK',false); (menu.edits||={})[name]={k:k.value,z}; }
+    if(d.returnValue==='ok')(menu.edits||={})[name]={k:k.value,z};
     else if(d.returnValue==='reset') delete menu.edits[name];
     else return;
     api.save(); render();
   },{once:true});
 }
-const favId=name=>'n_'+encodeURIComponent(name.trim().toLowerCase().slice(0,30));
+const favId=name=>'n_'+encodeURIComponent(clip(name.toLowerCase()));
 const EMO={3:'😍',2:'🙂',1:'👎'};
 const openRatings=new Set();
 function showRatings(box,drink,me){
   const list=orders.filter(o=>o.drink===drink);
   if(!list.length){box.innerHTML='';return}
-  const who={};
+  const who=Object.create(null);
   list.forEach(o=>{const k=o.name.trim().toLowerCase(), p=who[k]||={name:o.name,e:'',n:0}; p.n++; p.e+=EMO[o.rating]||''});
   const sum=[3,2,1].map(v=>{const c=list.filter(o=>o.rating===v).length;return c?`${EMO[v]} ${c}`:''}).filter(Boolean);
   sum.push(`${list.length}× bestellt`);
@@ -474,9 +508,13 @@ function beep(){
   const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
 }
 let toastTimer;
-function notify(text){
+// Stilles Banner für Rückmeldungen auf eigene Eingaben
+function toast(text,ms=6000){
   const t=document.getElementById('toast'); t.textContent=text; t.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,10000);
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,ms);
+}
+function notify(text){
+  toast(text,10000);
   beep(); navigator.vibrate?.(200);
   // Mit Push kommt die Systemmitteilung vom Worker, sonst wäre sie doppelt
   if(!pushSub&&window.Notification&&Notification.permission==='granted')
@@ -517,6 +555,12 @@ const bell=()=>{
   return /iP(hone|ad|od)|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
     ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.</small></p>':'';
 };
+// „Fertig“ an der Bar: erst nach 5 Sekunden melden, bis dahin rückgängig zu machen
+const pending=new Map();
+const commitDone=id=>{if(!pending.has(id)) return; clearTimeout(pending.get(id)); api.done(id); pending.delete(id)};
+const flushDone=()=>[...pending.keys()].forEach(commitDone);
+addEventListener('pagehide',flushDone);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) flushDone()});
 function ready(m,done){
   if(done&&!m.done){notify('✅ Dein '+m.drink+' ist fertig, bitte abholen.'); m.done=true; localStorage.setItem('mine',JSON.stringify(mine))}
 }
@@ -582,8 +626,8 @@ async function restore(file){
   let d; try{d=readBackup(await file.text())}catch(e){return ask(e instanceof SyntaxError?'Die Datei ist beschädigt oder keine Sicherung.':e.message,'OK',false)}
   const when=new Date(d.date).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
   if(!await ask(`Sicherung vom ${when} einspielen? ${d.orders.length} Bestellungen, ${Object.keys(d.photos).length} Fotos. Rezeptänderungen und Einstellungen werden auf diesen Stand zurückgesetzt.`,'Einspielen')) return;
-  restoring=true; notify('Wird wiederhergestellt …');
-  try{await api.restore(d); restoring=false; notify('✅ Wiederhergestellt.')}
+  restoring=true; toast('Wird wiederhergestellt …',60000);
+  try{await api.restore(d); restoring=false; toast('✅ Wiederhergestellt.')}
   catch(e){restoring=false; fail(e)}
 }
 // Sortierung im Reiter „Rezepte & Fotos“, merkt sich die Wahl auf diesem Gerät
@@ -611,7 +655,7 @@ function outView(){
 }
 let subTab='out';
 function historyView(del){
-    const who={};
+    const who=Object.create(null);
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
     return Object.values(who).map(l=>`<div class="c"><h3>${esc(l[0].name)} (${l.length})</h3><ul>`+l.map(o=>`<li data-s="${esc(o.name+' '+o.drink)}">${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr<br>${esc(o.drink)} · ${R[o.rating]||'noch nicht bewertet'}${del?` <button data-del="${esc(o.id)}" aria-label="Eintrag löschen">🗑️</button>`:''}</li>`).join('')+'</ul></div>').join('')||'<p>Noch keine Bestellungen.</p>';
 }
@@ -639,26 +683,31 @@ app.addEventListener('change',e=>{
   if(!e.target.matches('[data-mystyle]')) return;
   e.target.value==='auto'?localStorage.removeItem('style'):localStorage.setItem('style',e.target.value); render();
 });
+const sending=new Set(); // Drinks, deren Bestellung gerade unterwegs ist
 function guestView(){
   const hist=filter==='history';
-  const status=mine.filter(o=>!o.rating).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
+  // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
+  const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
+  const status=mine.filter(o=>!o.rating&&Date.now()-time(o)<864e5).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
   const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
     +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+sorted(all()).filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length)).map(r=>`<div class="c${missing(r).length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}">${missing(r).length?`<p class="sold">SOLD OUT<small>Leer: ${missing(r).map(esc).join(', ')}</small></p>`:''}<div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}" ${missing(r).length?'disabled':''}>${missing(r).length?'Ausverkauft':'Bestellen'}</button></div>`).join('')+'</div>';
-  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" value="${esc(localStorage.getItem('name')||'')}">`
+  const cards=()=>'<div class="g">'+sorted(all()).filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length)).map(r=>`<div class="c${missing(r).length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}">${missing(r).length?`<p class="sold">SOLD OUT<small>Leer: ${missing(r).map(esc).join(', ')}</small></p>`:''}<div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}" ${missing(r).length||sending.has(r.n)?'disabled':''}>${missing(r).length?'Ausverkauft':sending.has(r.n)?'Wird gesendet …':'Bestellen'}</button></div>`).join('')+'</div>';
+  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" aria-label="Dein Name" maxlength="30" value="${esc(localStorage.getItem('name')||'')}">`
     +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}${hist?'':sortPicker()}</aside>`
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
 }
 function barView(){
   if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
-  let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle>'
+  let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle '+(got.menu?'':'disabled')+'>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['shop','Einkauf'],['backup','Sicherung'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
-  if(tab==='orders'){
+  const need={menu:['menu'],shop:['menu'],photos:['menu','photos'],backup:['menu','photos','favs','orders']}[tab]||[];
+  if(need.some(k=>!got[k])) h+='<p>⏳ Wird geladen …</p>';
+  else if(tab==='orders'){
     const open=orders.filter(o=>!o.done);
     h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
-      return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}<button class="p f" data-done="${esc(o.id)}">Fertig</button></div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
+      return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}${pending.has(o.id)?`<p><b>✅ Wird als fertig gemeldet …</b></p><button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>`}</div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
   } else if(tab==='backup'){
     h+=backupView();
   } else if(tab==='shop'){
@@ -666,18 +715,20 @@ function barView(){
   } else if(tab==='history'){
     h+=historyView(true);
   } else if(tab==='photos'){
-    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat">'+sortPicker()+'<div class="g">'+sorted(all()).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
+    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat">'+sortPicker()+'<div class="g">'+sorted(all()).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}${menu.own.some(o=>o.n===r.n)?`<button class="f" data-delrecipe="${esc(r.n)}">🗑️ Rezept löschen</button>`:''}</div>`).join('')+'</div>';
   } else if(tab==='menu'){
     h+=tabs([['out','🚫 Verfügbarkeit'],['card','👁️ Karte'],['new','➕ Neues Rezept']],subTab,'sub').replace('<nav>','<div class="subbar"><nav class="sub" aria-label="Bereiche der Verwaltung">').replace('</nav>','</nav></div>');
     if(subTab==='out') h+=outView();
-    else if(subTab==='new') h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div>';
+    else if(subTab==='new') h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name" aria-label="Name" maxlength="60"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div>';
     else h+='<p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().sort((a,b)=>a.n.localeCompare(b.n,'de')).map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
   } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  if(api.logout) h+='<p><button data-logout="1">Abmelden</button></p>';
   return h;
 }
 app.addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset; if(!d) return;
+  if(d.reload) return location.reload();
   const val=id=>document.getElementById(id).value.trim();
   if(d.spirit!==undefined){spirit=d.spirit;render()}
   if(d.mine){onlyMine=!onlyMine;render()}
@@ -695,18 +746,31 @@ app.addEventListener('click',async e=>{
     if(!miss.length) return ask('Alles abgehakt, nichts fehlt.','OK',false);
     const text='Einkaufsliste Hausbar\n'+miss.map(x=>'• '+x).join('\n');
     if(navigator.share) navigator.share({text}).catch(()=>{});
-    else navigator.clipboard.writeText(text).then(()=>notify('Liste kopiert.'),()=>ask(text,'OK',false));
+    else navigator.clipboard.writeText(text).then(()=>toast('Liste kopiert.'),()=>ask(text,'OK',false));
   }
   if(d.order){
-    const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
     if(!await ask(d.order+' bestellen?','Bestellen')) return;
     const r=all().find(r=>r.n===d.order);
     if(r&&missing(r).length){render(); return ask(d.order+' ist leider gerade ausverkauft.','OK',false)}
-    localStorage.setItem('name',name);
+    if(!r||menu.off.includes(d.order)){render(); return ask(d.order+' ist nicht mehr auf der Karte.','OK',false)}
+    if(navigator.onLine===false) return ask('Du bist gerade offline. Bitte bestelle, sobald du wieder Internet hast.','OK',false);
+    if(sending.has(d.order)) return;
+    localStorage.setItem('name',name); sending.add(d.order); render();
+    const slow=setTimeout(()=>toast('⏳ Das Netz ist langsam. Deine Bestellung wird noch gesendet, bitte nicht nochmal bestellen.',15000),6000);
     try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
-      mine.push({id,drink:d.order}); localStorage.setItem('mine',JSON.stringify(mine)); render()}catch(x){fail(x)}
+      mine.push({id,drink:d.order,t:Date.now()}); localStorage.setItem('mine',JSON.stringify(mine));
+      toast('✅ '+d.order+' ist bestellt. Den Stand siehst du oben auf der Karte.')}catch(x){fail(x)}
+    finally{clearTimeout(slow); sending.delete(d.order); render()}
   }
-  if(d.done) api.done(d.done);
+  if(d.done&&!pending.has(d.done)){pending.set(d.done,setTimeout(()=>commitDone(d.done),5000)); render()}
+  if(d.undone){clearTimeout(pending.get(d.undone)); pending.delete(d.undone); render()}
+  if(d.logout&&await ask('Von der Bar abmelden? Dieses Gerät bekommt dann keine Mitteilungen über Bestellungen mehr.','Abmelden')) api.logout().catch(fail);
+  if(d.delrecipe&&await ask('Rezept „'+d.delrecipe+'“ endgültig löschen?'+(photos[d.delrecipe]?' Das Foto wird mitgelöscht.':''),'Löschen')){
+    const n=d.delrecipe;
+    menu.own=menu.own.filter(r=>r.n!==n); menu.off=menu.off.filter(x=>x!==n); if(menu.edits) delete menu.edits[n];
+    api.save(); if(photos[n]) api.photo(n,null); render();
+  }
   if(d.bell){
     await Notification.requestPermission(); render();
     if(Notification.permission==='granted'){
@@ -715,7 +779,7 @@ app.addEventListener('click',async e=>{
     }
   }
   if(d.fav){
-    const name=val('name').slice(0,30); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
     const id=favId(name), old=favs[id]?.drink;
     if(old===d.fav) api.fav(id,null);
     else if(!old||await ask('Dein Liebling ist bisher „'+old+'“. Zu „'+d.fav+'“ wechseln?','Wechseln')) api.fav(id,{name,drink:d.fav});
@@ -727,11 +791,20 @@ app.addEventListener('click',async e=>{
   if(d.rate) api.rate(d.id,+d.rate);
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
   if(d.add){
-    const n=val('rn'), z=val('rz').split('\n').filter(Boolean);
-    if(!n||!z.length||all().some(r=>r.n===n)) return alert('Bitte neuen Namen und Zutaten eingeben.');
+    const n=val('rn').slice(0,60), z=val('rz').split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!n||!z.length) return ask('Bitte einen Namen und mindestens eine Zutat eingeben.','OK',false);
+    if(all().some(r=>r.n.toLowerCase()===n.toLowerCase())) return ask('Einen Drink namens „'+n+'“ gibt es schon.','OK',false);
     menu.own.push({n,k:val('rk'),z}); api.save(); document.getElementById('rn').value=document.getElementById('rz').value=''; render();
   }
 });
 addEventListener('hashchange',()=>location.reload());
-api=firebaseConfig?await cloud():local(); if(!bar) enablePush(); render();
+function lost(){
+  if(api) return;
+  app.innerHTML='<h1>Keine Verbindung</h1><p>Die Karte konnte nicht geladen werden. Bitte prüfe dein Internet.</p><button class="p f" data-reload="1">Neu laden</button>';
+}
+const slowStart=setTimeout(lost,15000);
+addEventListener('online',()=>{if(!api) location.reload()});
+try{api=firebaseConfig?await cloud():local()}catch(e){console.log(e); lost()}
+clearTimeout(slowStart);
+if(api){if(!bar) enablePush(); render()}
 </script></body></html>

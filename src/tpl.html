@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="__TITEL__">
+<title>__TITEL__</title>
+<link rel="manifest" id="mf" href="__MANIFEST__">
+<meta name="theme-color" content="__FARBE__">
+<meta name="mobile-web-app-capable" content="yes">
+<link id="ti" rel="apple-touch-icon" href="__ICON__">
+<script>if(location.hash==='#bar'){mf.href='manifest-bar.webmanifest';ti.href='icon-bar-192.png';document.title='Hausbar Bar';document.querySelector('[name=apple-mobile-web-app-title]').content='Hausbar Bar'}</script>
+<style>
+:root{color-scheme:light}
+body{font:17px system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
+h1{margin:.2em 0 .5em;font-size:28px}
+input,button,textarea,select{font:inherit;color:#1f1b16;background:#fff;padding:10px 16px;min-height:46px;border-radius:12px;border:1px solid #cfc6b8;box-sizing:border-box}
+button{cursor:pointer}
+.p{background:#9a3412;color:#fff;border-color:#9a3412;font-weight:600}
+.f{width:100%;margin:4px 0}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.c{background:#fff;border-radius:16px;padding:16px;margin-bottom:10px}
+.g .c{margin:0;display:flex;flex-direction:column}
+.g .c ul{flex:1}
+.c[hidden],li[hidden]{display:none}
+.c h3{margin:0 0 6px;font-size:20px}
+.my{margin:0;align-self:flex-start;background:#e3f0e4;color:#1d5427;border-radius:8px;padding:3px 10px;font-size:14px}
+.my:empty{display:none}
+ul{padding-left:18px;line-height:1.5}
+.off{opacity:.4}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+nav button{border-radius:23px}
+.seg{display:grid;grid-template-columns:1fr 1fr}
+.tabs{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;background:#fff;border-top:1px solid #d8d0c3;padding:8px 12px calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap}
+.tabs button{flex:1;border:0;border-radius:12px;font-weight:600}
+.tabs .on{background:#fbe3d3}
+.guest{padding-bottom:90px}
+@media(min-width:800px){
+.guest{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start;padding-bottom:0}
+.guest aside{position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:0 2px 24px}
+.tabs{position:static;flex-direction:column;border:0;padding:0;background:none}
+}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate button{padding:8px 2px;line-height:1.35;font-size:15px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(320px,calc(100vw - 48px));box-sizing:border-box;background:#fff;color:#1f1b16;box-shadow:0 10px 40px #0004}
+dialog::backdrop{background:#0007}
+dialog p{margin:0 0 18px;font-size:19px;font-weight:600;text-align:center}
+dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+:root[data-style]{--bg:#f6f0e2;--fg:#1d2a20;--card:#fffdf7;--line:#c9a85a;--acc:#a5141c;--on:#fff;--soft:#dfe9d8}
+:root[data-style="nacht"]{color-scheme:dark;--bg:#0f241c;--fg:#f6f1e1;--card:#193428;--line:#8c7a45;--acc:#e8c466;--on:#1c1503;--soft:#2c4a3a}
+:root[data-style="zucker"]{--bg:#fff5f5;--fg:#3a1015;--card:#fff;--line:#e6a3a8;--acc:#c0101c;--on:#fff;--soft:#fde0e2}
+[data-style] body{background:var(--bg);color:var(--fg)}
+[data-style] :is(input,button,textarea,select,.c,dialog,.tabs){background:var(--card);color:var(--fg);border-color:var(--line)}
+[data-style] .c{border:1px solid var(--line)}
+[data-style] .p{background:var(--acc);color:var(--on);border-color:var(--acc)}
+[data-style] .tabs .on,[data-style] .my{background:var(--soft);color:var(--fg)}
+[data-style="tanne"] h1,[data-style="tanne"] h3{color:#14532d;font-family:Georgia,serif}
+[data-style="nacht"] h1,[data-style="nacht"] h3{color:#e8c466;font-family:Georgia,serif}
+[data-style="zucker"] h1,[data-style="zucker"] h3{color:#c0101c}
+[data-style="tanne"] h1::after{content:" 🎄"}
+[data-style="nacht"] h1::after{content:" ✨"}
+[data-style="zucker"] h1::after{content:" 🎅"}
+[data-style="tanne"] body{border-top:10px solid #14532d}
+[data-style="zucker"] body{background:var(--bg);border-top:12px solid;border-image:repeating-linear-gradient(45deg,#c0101c 0 12px,#fff 12px 24px) 12}
+.styles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.styles button{min-height:44px;padding:6px 12px;border-radius:22px}
+#deco,#foot{display:none}
+[data-style] :is(#deco,#foot){display:block;pointer-events:none}
+#deco svg{display:block;width:calc(100% + 32px);margin:-16px -16px 4px;height:auto}
+#foot svg{display:block;width:100%;max-width:520px;margin:18px auto 0}
+[data-style] body:has(.tabs) #foot{margin-bottom:90px}
+[data-style] body:has(.tabs) .guest{padding-bottom:0}
+#snow{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#snow i{position:absolute;top:-30px;font-style:normal;color:var(--flake);animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#snow i{animation:none;top:var(--y)}}
+[data-style] .g .c{position:relative}
+[data-style] .g .c h3{padding-right:52px}
+[data-style] .g .c::after{content:"";position:absolute;top:10px;right:10px;width:48px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath fill='%23166534' d='M24 24C18 12 8 10 2 12c5 3 3 7 7 8-3 3-2 7-4 10 8 2 16-1 19-6zM24 24c6-12 16-14 22-12-5 3-3 7-7 8 3 3 2 7 4 10-8 2-16-1-19-6z'/%3E%3Cg fill='%23c0101c'%3E%3Ccircle cx='20' cy='24' r='5'/%3E%3Ccircle cx='29' cy='23' r='5'/%3E%3Ccircle cx='25' cy='31' r='5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+[data-style="tanne"]{--flake:#8fae93}
+[data-style="nacht"]{--flake:#fff8}
+[data-style="zucker"]{--flake:#e58b93}
+@media(min-width:800px){#deco svg{max-height:150px}[data-style] body:has(.tabs) #foot{margin-bottom:0}}
+.mystyle{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
+.mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
+.photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
+.nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.head h3{margin:0}
+[data-style] .g .c .head h3{padding-right:0}
+[data-style] .head{padding-right:52px}
+.addphoto{flex-shrink:0;width:34px;height:34px;min-height:0;padding:0;font-size:15px;border-radius:17px}
+/* Foto-Bearbeitung, am Handy bildschirmfüllend */
+#crop{padding:0;border:0;background:#17120f;color:#fff;overflow:hidden;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0}
+#crop[open]{display:flex;flex-direction:column}
+.cropkopf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.cropkopf h2{margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cropkopf h2:focus{outline:none}
+#crop button{flex:none}
+#crop button:not(.p){background:#352b26;color:#fff;border-color:transparent}
+#buehne{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#buehne:active{cursor:grabbing}
+#crop .crophilfe{text-align:center;margin:8px 12px;font-size:15px;font-weight:400;line-height:1.35;color:#e5d8cd}
+.werkzeug{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+#crop .werkzeug button{padding:8px 2px;font-size:13px;font-weight:600;line-height:1.2}
+.werkzeug svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px) and (min-height:600px){#crop{width:640px;height:620px;border-radius:22px}}
+#edit textarea{resize:vertical}
+#edit form:last-child button{width:100%}
+#edit form:has([hidden]){display:none}
+dialog p:focus{outline:none}
+.total{margin:0 0 6px;font-size:14px;opacity:.8}
+.total:empty{display:none}
+.fav{margin:0 0 6px;font-size:15px;font-weight:600}
+.fav:empty{display:none}
+.heart{font-size:20px;line-height:1}
+.heart.on{color:#c0101c}
+#toast{position:fixed;z-index:20;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#1f1b16;color:#fff;border-radius:14px;padding:16px;font-weight:600;box-shadow:0 8px 30px #0006}
+.ratings details{border-top:1px solid #8884;border-bottom:1px solid #8884;margin:4px 0 10px}
+.ratings summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+.ratings summary::-webkit-details-marker{display:none}
+.wer{white-space:nowrap;font-weight:600}
+.wer::after{content:' ▾'}
+[open] .wer::after{content:' ▴'}
+.who{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;overflow-wrap:anywhere}
+.who .mine{font-weight:600}
+:root[data-style="speakeasy"]{color-scheme:dark;--bg:#12100e;--fg:#efe6d2;--card:#1d1a16;--line:#c9a75a;--acc:#c9a75a;--on:#171309;--soft:#3a3122}
+[data-style="speakeasy"] h1,[data-style="speakeasy"] h3{color:#c9a75a;font-family:Georgia,serif;letter-spacing:.02em}
+[data-style="speakeasy"] :is(.c,.c .p){border-radius:4px}
+[data-style="speakeasy"] .g .c::after{content:none}
+[data-style="speakeasy"] .g .c h3,[data-style="speakeasy"] .head{padding-right:0}
+[data-style="speakeasy"] .heart.on{color:#ff5a64}
+.shop{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:start}
+.shop label{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid #8883;cursor:pointer}
+.shop input{width:24px;height:24px;flex:none;margin:0}
+.shop input:checked+span{text-decoration:line-through;opacity:.55}
+.sold{margin:0 0 10px;background:#b3121f;color:#fff;border-radius:10px;padding:10px;text-align:center;font-weight:800;font-size:22px;letter-spacing:.12em}
+.sold small{display:block;font-size:14px;font-weight:500;letter-spacing:0}
+.soldout .photo,.soldout ul{opacity:.45}
+[data-order]:disabled{opacity:.5;cursor:default}
+/* Untertabs: abgesetzte Leiste, deutlich anders als die Reiter darüber */
+.subbar{margin:10px 0 16px;padding-top:14px;border-top:2px solid #8886}
+.subbar nav.sub{display:flex;flex-wrap:nowrap;gap:4px;margin:0;padding:4px;border-radius:14px;background:#8882;max-width:520px}
+.subbar .sub button{flex:1;min-width:0;border:0;border-radius:10px;background:transparent;color:inherit;font-size:14px;padding:6px 4px;line-height:1.2}
+.subbar .sub button.p{background:#fff;color:#1c1a17;box-shadow:0 1px 4px #0004;font-weight:700}
+</style></head><body>
+<div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
+<dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
+<canvas id="buehne" tabindex="0" aria-label="Bildausschnitt. Mit den Pfeiltasten schieben, mit Plus und Minus zoomen."></canvas>
+<p class="crophilfe"></p>
+<div class="werkzeug"><button data-w="drehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19.5 3v5h-5"/></svg>Drehen</button><button data-w="ganz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="ganztext">Ganzes Foto</span></button><button data-w="minus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Kleiner</button><button data-w="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Größer</button></div></dialog>
+<dialog id="edit"><p tabindex="-1" autofocus></p><select class="f" aria-label="Art"><option>Cocktail</option><option>Mocktail</option></select><textarea class="f" rows="8" aria-label="Zutaten, eine pro Zeile"></textarea><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="restore" accept=".json,application/json" hidden>
+<div id="app">Lädt …</div>
+<div id="foot" aria-hidden="true"></div>
+<input id="file" type="file" accept="image/*" hidden>
+<dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
+<script type="module">
+// ===== HIER EINTRAGEN (leer = Testmodus auf einem Gerät) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCmVE473AhXvmeU3vZAK0VfKgf2sqkdyOw",
+  authDomain: "hausbar-df2b4.firebaseapp.com",
+  projectId: "hausbar-df2b4",
+  storageBucket: "hausbar-df2b4.firebasestorage.app",
+  messagingSenderId: "192395960177",
+  appId: "1:192395960177:web:9b7609e0f54d946cb720d0"
+};
+// Adresse des Cloudflare Workers (siehe worker/README.md), leer = Mitteilungen nur bei geöffneter App
+const PUSH_URL = "https://hausbar-push.hausbar.workers.dev";
+// =============================================================
+const BASE=__R__;
+const app=document.getElementById('app'), bar=/\/bar(\.html)?$/.test(location.pathname)||location.hash==='#bar';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let favs={}, photos={}, photoFor=null, menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', kind='Cocktail', logged=false, api;
+let mine=JSON.parse(localStorage.getItem('mine')||'[]');
+const all=()=>[...BASE,...menu.own].map(r=>menu.edits?.[r.n]?{...r,...menu.edits[r.n]}:r);
+
+// Was schon vom Server geladen ist. Vorher darf nichts gespeichert werden, sonst überschreibt eine leere Karte die echte
+const got={menu:false,photos:false,favs:false,orders:false};
+// Name auf 30 Zeichen kürzen, ohne ein Emoji in der Mitte zu zerschneiden
+const clip=n=>n.trim().slice(0,30).replace(/[\uD800-\uDBFF]$/,'');
+
+async function cloud(){
+  const v='https://www.gstatic.com/firebasejs/12.0.0/';
+  const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(v+'firebase-'+m+'.js')));
+  const a=A.initializeApp(firebaseConfig), db=F.initializeFirestore(a,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}), auth=U.getAuth(a);
+  const mref=F.doc(db,'menu','main'), seen={};
+  // Erst kommt der Zwischenspeicher, dann der Server. Reine Statuswechsel ohne neue Daten zeichnen nicht neu
+  const sync=(ref,key,cb,err=fail)=>{let first=true; return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
+    const fresh=!s.metadata.fromCache&&!got[key]; if(fresh) got[key]=true;
+    if(!first&&!fresh&&s.docChanges&&!s.docChanges().length) return;
+    first=false; cb(s); render()},err)};
+  sync(mref,'menu',s=>{menu={off:[],own:[],...s.data()}});
+  // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
+  sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{photos[decodeURIComponent(d.id)]=d.data().data}catch(e){}})});
+  // Fehler hier still lassen, falls die Regel noch fehlt
+  sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data())},e=>{got.favs=true;console.log(e.message);render()});
+  // Neue Bestellungen tragen die Uhrzeit des Servers, ältere eine Zahl vom Gäste-Handy
+  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); return o};
+  const pref=n=>F.doc(db,'photos',encodeURIComponent(n));
+  const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
+    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
+    else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},fail)};
+  if(!bar) mine.forEach(o=>watch(o.id));
+  let stop;
+  U.onAuthStateChanged(auth,u=>{logged=!!u; if(u) enablePush(); stop&&stop(); stop=null;
+    if(u||!bar) stop=sync(F.collection(db,'orders'),'orders',s=>{
+      const n=s.docs.map(order).sort((x,y)=>x.t-y.t);
+      if(s.size||!s.metadata.fromCache) ding(n); // leerer Zwischenspeicher zählt nicht als erster Stand
+      orders=n});
+    render()});
+  return {
+    add:async o=>{
+      const c=F.collection(db,'orders');
+      // Falls die Regeln eine Zahl verlangen, wie früher die Uhrzeit des Handys nehmen
+      const r=await F.addDoc(c,{...o,t:F.serverTimestamp()}).catch(e=>{if(e.code!=='permission-denied') throw e; return F.addDoc(c,o)});
+      watch(r.id); pushOrder(r.id); return r.id},
+    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).then(()=>pushCall('done',{id}).catch(e=>console.log(e.message)),fail),
+    token:()=>auth.currentUser?.getIdToken(),
+    rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
+    del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
+    fav:(id,v)=>(v?F.setDoc(F.doc(db,'favorites',id),v):F.deleteDoc(F.doc(db,'favorites',id))).catch(fail),
+    photo:(n,data)=>(data?F.setDoc(pref(n),{data}):F.deleteDoc(pref(n))).catch(fail),
+    save:()=>got.menu?F.setDoc(mref,menu).catch(fail):ask('Die Karte ist noch nicht geladen. Bitte gleich nochmal versuchen.','OK',false),
+    restore:async d=>{
+      await F.setDoc(mref,d.menu);
+      for(const [n,data] of Object.entries(d.photos)) await F.setDoc(pref(n),{data});
+      for(const [id,v] of Object.entries(d.favs)) await F.setDoc(F.doc(db,'favorites',id),v);
+      // Die Regeln erlauben neue Bestellungen nur als „offen“, Status und Bewertung folgen danach
+      for(const {id,done,rating,...o} of d.orders){
+        const r=F.doc(db,'orders',id);
+        await F.setDoc(r,{...o,done:false});
+        if(done||rating) await F.updateDoc(r,{done,...(rating?{rating}:{})});
+      }
+    },
+    login:(m,p)=>U.signInWithEmailAndPassword(auth,m,p).catch(e=>ask({
+      'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'E-Mail oder Passwort ist falsch.',
+      'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.','auth/too-many-requests':'Zu viele Versuche. Bitte warte ein paar Minuten.',
+      'auth/network-request-failed':'Keine Verbindung zum Internet.'}[e.code]||'Anmelden hat nicht geklappt: '+e.message,'OK',false)),
+    logout:async()=>{
+      flushDone();
+      // Ohne Abo beim Browser stellt der Push-Dienst nichts mehr zu, der Worker räumt das Gerät dann selbst auf
+      try{await (await (await sw?.getRegistration())?.pushManager?.getSubscription())?.unsubscribe()}catch(e){console.log(e.message)}
+      pushSub=null; await U.signOut(auth);
+    }
+  };
+}
+function local(){
+  const load=()=>{const n=JSON.parse(localStorage.getItem('orders')||'[]'); ding(n); orders=n;
+    menu=JSON.parse(localStorage.getItem('menu')||'{"off":[],"own":[]}');
+    photos=JSON.parse(localStorage.getItem('photos')||'{}');
+    favs=JSON.parse(localStorage.getItem('favs')||'{}');
+    mine=mine.filter(m=>n.some(o=>o.id===m.id));
+    mine.forEach(m=>{const o=n.find(o=>o.id===m.id);ready(m,o?.done);m.done=o?.done;m.rating=o?.rating})};
+  const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
+  for(const k in got) got[k]=true;
+  logged=true; load(); addEventListener('storage',()=>{load();render()});
+  return {
+    add:async o=>{const id=Date.now()+'';orders.push({id,...o});put();return id},
+    done:id=>{orders.find(o=>o.id===id).done=true;put();render()},
+    rate:(id,v)=>{orders.find(o=>o.id===id).rating=v;put();mine.find(m=>m.id===id).rating=v;render()},
+    del:id=>{orders=orders.filter(o=>o.id!==id);put();render()},
+    fav:(id,v)=>{v?favs[id]=v:delete favs[id];localStorage.setItem('favs',JSON.stringify(favs));render()},
+    photo:(n,data)=>{data?photos[n]=data:delete photos[n];localStorage.setItem('photos',JSON.stringify(photos));render()},
+    save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()},
+    restore:async d=>{
+      menu=d.menu; Object.assign(photos,d.photos); Object.assign(favs,d.favs);
+      const ids=new Set(d.orders.map(o=>o.id)); orders=[...orders.filter(o=>!ids.has(o.id)),...d.orders].sort((a,b)=>a.t-b.t);
+      for(const [k,v] of Object.entries({menu,photos,favs})) localStorage.setItem(k,JSON.stringify(v));
+      put(); render();
+    }
+  };
+}
+function ask(text,ok='OK',cancel=true){
+  const d=document.getElementById('dlg');
+  d.querySelector('p').textContent=text; document.getElementById('ok').textContent=ok;
+  document.getElementById('no').hidden=!cancel; d.returnValue=''; d.showModal();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ok'),{once:true}));
+}
+function fail(e){alert('Das hat nicht geklappt: '+e.message)}
+let audio;
+addEventListener('click',()=>{audio||=new AudioContext(); audio.resume(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
+let loaded=false;
+function ding(n){
+  if(!bar) return;
+  const neu=n.filter(o=>!o.done&&!orders.some(x=>x.id===o.id));
+  if(loaded&&!restoring&&neu.length) notify('🍸 Neue Bestellung: '+neu.map(o=>o.drink+' für '+o.name).join(', '));
+  loaded=true;
+}
+const R={3:'😍 Super',2:'🙂 Okay',1:'👎 Nicht meins'};
+const S={'':'Alle',gin:'Gin',rum:'Rum|Bacardi',vodka:'Vodka',tequila:'Tequila',malibu:'Malibu',orange:'Cointreau|Triple Sec'};
+const SL={...S,rum:'Rum',orange:'Cointreau / Triple Sec'};
+let spirit='', onlyMine=false;
+const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' '));
+const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
+const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
+
+const STYLES={'':'Standard',tanne:'🎄 Tannengrün',nacht:'✨ Winternacht',zucker:'🎅 Zuckerstange',speakeasy:'🍸 Speakeasy 1920'};
+let decoFor=null;
+function deco(style){
+  if(style===decoFor) return; decoFor=style;
+  const set=(id,h)=>document.getElementById(id).innerHTML=h;
+  if(!style){set('deco','');set('foot','');set('snow','');return}
+  if(style==='speakeasy'){
+    // Art-déco-Strahlenkranz oben, schmale Zierlinie unten, kein Schnee
+    let g='';
+    for(let i=0;i<9;i++) g+=`<path d="M200 86L${20+i*45} 6"/>`;
+    g+='<path d="M170 86A30 30 0 0 1 230 86M148 86A52 52 0 0 1 252 86M0 85H400"/>';
+    set('deco',`<svg viewBox="0 0 400 88" fill="none" stroke="#c9a75a" stroke-width="2">${g}</svg>`);
+    set('foot','<svg viewBox="0 0 400 30" fill="none" stroke="#c9a75a" stroke-width="2"><path d="M20 15H165M235 15H380M200 3l12 12-12 12-12-12zM172 15l8-8 8 8-8 8zM212 15l8-8 8 8-8 8z"/></svg>');
+    set('snow','');return;
+  }
+  const balls={tanne:['#a5141c','#c9a227'],nacht:['#e8c466','#cfd8e3'],zucker:['#c0101c','#2f7d45']}[style];
+  // Girlande: Tannenzweige entlang zweier Bögen, mit Lichtern und Kugeln
+  const y=x=>16+22*Math.sin(Math.PI*((x%200)/200));
+  let g='';
+  for(let x=0;x<=400;x+=4) for(let k=0;k<6;k++){
+    const a=(k*67+x*13)%140+20, len=13+(x+k*7)%9, r=a*Math.PI/180, side=k%2?1:-1;
+    g+=`<path d="M${x} ${y(x)}l${(Math.cos(r)*len).toFixed(1)} ${(side*Math.sin(r)*len*.8).toFixed(1)}" stroke="${['#14532d','#1f6b3a','#2f7d45'][(x/4+k)%3]}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  for(let x=20;x<400;x+=30) g+=`<circle cx="${x}" cy="${y(x)+((x/10)%3-1)*5}" r="3" fill="#ffd966"/>`;
+  [50,100,150,250,300,350].forEach((x,i)=>{const t=y(x)+(i%3==1?20:13);
+    g+=`<path d="M${x} ${y(x)}V${t}" stroke="#8c7a45"/><rect x="${x-3}" y="${t-1}" width="6" height="5" fill="#b08d2f"/><circle cx="${x}" cy="${t+13}" r="10" fill="${balls[i%2]}"/><circle cx="${x-3}" cy="${t+10}" r="2.5" fill="#fff" opacity=".7"/>`});
+  [0,200,400].forEach(x=>g+=`<path d="M${x} 18l-16 24 12-4 4 10 4-10 12 4z" fill="#a5141c"/><circle cx="${x}" cy="18" r="7" fill="#c0101c"/>`);
+  set('deco',`<svg viewBox="0 0 400 88">${g}</svg>`);
+  // Fußzeile: Bäume, Geschenke, Zuckerstangen
+  const tree=(x,s)=>`<g transform="translate(${x} ${100-s*90}) scale(${s})"><rect x="-6" y="72" width="12" height="18" fill="#7a4a21"/><path d="M0 0L22 30H10L32 54H16L40 76H-40L-16 54H-32L-10 30H-22Z" fill="#1f6b3a"/><path d="M0-9l3 7h7l-6 4 2 8-6-5-6 5 2-8-6-4h7z" fill="#e8b923"/><g fill="${balls[0]}"><circle cx="-8" cy="34" r="4"/><circle cx="12" cy="48" r="4"/><circle cx="-18" cy="66" r="4"/><circle cx="16" cy="68" r="4"/></g></g>`;
+  const gift=(x,w,c,r)=>`<rect x="${x}" y="${100-w}" width="${w}" height="${w}" rx="2" fill="${c}"/><path d="M${x+w/2} ${100-w}v${w}M${x} ${100-w/2}h${w}" stroke="${r}" stroke-width="4"/><path d="M${x+w/2} ${100-w}c-12-12-18 2 0 0c18 2 12-12 0 0" fill="none" stroke="${r}" stroke-width="3"/>`;
+  const cane=x=>`<path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#c0101c" stroke-width="10" stroke-linecap="round"/><path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x} 100V58a10 10 0 0 1 20 0" fill="none" stroke="#c0101c" stroke-width="7" stroke-dasharray="6 7"/>`;
+  set('foot',`<svg viewBox="0 0 400 102">${tree(70,.8)}${tree(200,1)}${tree(330,.8)}${gift(105,28,balls[0],'#f6d365')}${gift(136,20,balls[1],'#a5141c')}${gift(242,24,'#2f7d45','#f6d365')}${gift(268,32,balls[0],'#fff')}${cane(8)}${cane(372)}</svg>`);
+  set('snow',Array.from({length:18},(_,i)=>`<i style="left:${(i*37)%100}%;font-size:${12+i%4*5}px;animation-duration:${11+i%5*3}s;animation-delay:-${i*1.7}s;--y:${(i*53)%95}%">❄</i>`).join(''));
+}
+function render(){
+  const root=document.documentElement, own=bar?null:localStorage.getItem('style'), style=own??menu.style??'';
+  STYLES[style]&&style?root.dataset.style=style:delete root.dataset.style;
+  deco(root.dataset.style||'');
+  const a=document.activeElement, keep=a?.id&&{id:a.id};
+  const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]:not([data-sort])').forEach(e=>vals[e.id]=e.value);
+  const side=app.querySelector('aside')?.scrollTop||0;
+  app.innerHTML=bar?barView():guestView();
+  const aside=app.querySelector('aside'); if(aside) aside.scrollTop=side;
+  for(const id in vals){const e=document.getElementById(id); if(e)e.value=vals[id]}
+  if(keep) document.getElementById(keep.id)?.focus();
+  search();
+  const q=document.getElementById('qr');
+  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,''),width:220,height:220})},
+    ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
+}
+let qrLib=null;
+const loadQR=()=>qrLib||=new Promise((ok,no)=>{const e=document.createElement('script'); e.src='qrcode.min.js'; e.onload=ok; e.onerror=()=>{qrLib=null;no()}; document.head.append(e)});
+function search(){
+  const words=(document.getElementById('q')?.value||'').toLowerCase().split(/\s+/).filter(Boolean);
+  const me=clip(document.getElementById('name')?.value||'').toLowerCase();
+  const own=orders.filter(o=>me&&o.name.trim().toLowerCase()===me).sort((a,b)=>a.t-b.t);
+  app.querySelectorAll('[data-s]').forEach(e=>{
+    let hide=!words.every(w=>e.dataset.s.toLowerCase().includes(w));
+    const drink=e.querySelector('[data-order]')?.dataset.order;
+    if(drink){
+      const hits=own.filter(o=>o.drink===drink);
+      const total=orders.filter(o=>o.drink===drink).length;
+      const fans=Object.values(favs).filter(f=>f.drink===drink).map(f=>f.name);
+      e.querySelector('.fav').textContent=fans.length?`❤️ Lieblings${filter==='Mocktail'?'mocktail':'cocktail'} von ${fans.join(', ')}`:'';
+      const h=e.querySelector('.heart'), isFav=!!me&&favs[favId(me)]?.drink===drink;
+      h.textContent=isFav?'♥':'♡'; h.classList.toggle('on',isFav);
+      h.setAttribute('aria-label',(isFav?'Nicht mehr ':'Als ')+'Lieblingsdrink: '+drink); h.setAttribute('aria-pressed',isFav);
+      showRatings(e.querySelector('.ratings'),drink,me);
+      if(onlyMine&&!hits.length) hide=true;
+    }
+    e.hidden=hide;
+  });
+  app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
+}
+app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',clip(e.target.value));
+  if(e.target.id==='q'||e.target.id==='name')search()});
+const img=n=>photos[n]?.startsWith('data:image/jpeg;base64,')?`<img class="photo" loading="lazy" alt="${esc(n)}" src="${esc(photos[n])}">`:'';
+// Foto bearbeiten: schieben, mit zwei Fingern zoomen, drehen, ganzes Foto zeigen. Ergebnis 800 x 450
+// Alle Maße in Bildpunkten des fertigen Fotos (B x H), die Bühne zeigt sie verkleinert.
+const crop=(()=>{
+  const $=id=>document.getElementById(id), B=800, H=450, d=$('crop'), c=$('buehne'), finger=new Map();
+  let bild=null, klein=null, k=1, x=0, y=0, tipp=0, tippOrt=null;
+  const leinwand=(b,h)=>{const l=document.createElement('canvas'); l.width=b; l.height=h; return l};
+  const voll=()=>Math.max(B/bild.width,H/bild.height), ganz=()=>Math.min(B/bild.width,H/bild.height), istGanz=()=>k<voll()*.999;
+  const halten=()=>{const b=bild.width*k, h=bild.height*k; // kein leerer Rand, solange das Foto groß genug ist, sonst mittig
+    x=b<=B?(B-b)/2:Math.min(0,Math.max(B-b,x)); y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y))};
+  const zoom=(n,px=B/2,py=H/2)=>{n=Math.min(voll()*6,Math.max(ganz(),n)); x=px-(px-x)*n/k; y=py-(py-y)*n/k; k=n; halten(); zeigen()};
+  const mitte=n=>{k=n; x=(B-bild.width*n)/2; y=(H-bild.height*n)/2; halten(); zeigen()};
+  const nimm=l=>{bild=l; const s=12/Math.min(l.width,l.height); klein=leinwand(Math.max(1,Math.round(l.width*s)),Math.max(1,Math.round(l.height*s)));
+    const g=klein.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(l,0,0,klein.width,klein.height)};
+  const male=(g,f)=>{ // weicher Hintergrund aus dem Bild selbst, darüber das Foto
+    g.imageSmoothingQuality='high'; const v=Math.max(B/klein.width,H/klein.height)*1.1;
+    g.drawImage(klein,(B-klein.width*v)/2*f,(H-klein.height*v)/2*f,klein.width*v*f,klein.height*v*f);
+    if(istGanz()){g.fillStyle='#0003'; g.fillRect(0,0,B*f,H*f)}
+    g.drawImage(bild,x*f,y*f,bild.width*k*f,bild.height*k*f)};
+  const rahmen=()=>{const b=c.clientWidth, h=c.clientHeight, rb=Math.max(40,Math.min(b-24,(h-24)*B/H)); return {b,h,rb,rh:rb*H/B,rx:(b-rb)/2,ry:(h-rb*H/B)/2,f:rb/B}};
+  function zeigen(){
+    if(!bild||!d.open) return;
+    const r=rahmen(), p=Math.min(3,devicePixelRatio||1), g=c.getContext('2d'), w=Math.round(r.b*p), h=Math.round(r.h*p);
+    if(c.width!==w||c.height!==h){c.width=w; c.height=h}
+    g.setTransform(p,0,0,p,0,0); g.clearRect(0,0,r.b,r.h);
+    g.globalAlpha=.3; g.drawImage(bild,r.rx+x*r.f,r.ry+y*r.f,bild.width*k*r.f,bild.height*k*r.f); g.globalAlpha=1;
+    g.save(); g.translate(r.rx,r.ry); g.beginPath(); g.rect(0,0,r.rb,r.rh); g.clip(); male(g,r.f); g.restore();
+    if(finger.size){g.strokeStyle='#fff8'; g.lineWidth=1; g.beginPath();
+      for(const i of [1,2]){g.moveTo(r.rx+r.rb*i/3,r.ry); g.lineTo(r.rx+r.rb*i/3,r.ry+r.rh); g.moveTo(r.rx,r.ry+r.rh*i/3); g.lineTo(r.rx+r.rb,r.ry+r.rh*i/3)}
+      g.stroke()}
+    g.strokeStyle='#fff'; g.lineWidth=2; g.strokeRect(r.rx,r.ry,r.rb,r.rh);
+    $('ganztext').textContent=istGanz()?'Ausfüllen':'Ganzes Foto';
+  }
+  const punkt=e=>{const q=c.getBoundingClientRect(), r=rahmen(); return {x:(e.clientX-q.left-r.rx)/r.f,y:(e.clientY-q.top-r.ry)/r.f}};
+  const drehen=()=>{const war=istGanz(), l=leinwand(bild.height,bild.width), g=l.getContext('2d'); g.translate(l.width,0); g.rotate(Math.PI/2); g.drawImage(bild,0,0); nimm(l); mitte(war?ganz():voll())};
+  c.addEventListener('pointerdown',e=>{
+    if(!bild||finger.size>1) return;
+    try{c.setPointerCapture(e.pointerId)}catch{}
+    const p=punkt(e);
+    if(finger.size) tipp=0;
+    else{
+      if(e.timeStamp-tipp<300&&tippOrt&&Math.hypot(p.x-tippOrt.x,p.y-tippOrt.y)<56){zoom(k>voll()*1.2?voll():voll()*2.2,p.x,p.y); tipp=0} else tipp=e.timeStamp;
+      tippOrt=p;
+    }
+    finger.set(e.pointerId,p); zeigen();
+  });
+  c.addEventListener('pointermove',e=>{
+    if(!bild||!finger.has(e.pointerId)) return;
+    const alt=[...finger.values()]; finger.set(e.pointerId,punkt(e)); const neu=[...finger.values()];
+    if(neu.length===1){x+=neu[0].x-alt[0].x; y+=neu[0].y-alt[0].y; halten(); zeigen(); return}
+    const m=l=>({x:(l[0].x+l[1].x)/2,y:(l[0].y+l[1].y)/2}), w=l=>Math.max(1,Math.hypot(l[0].x-l[1].x,l[0].y-l[1].y)), a=m(alt), b=m(neu);
+    x+=b.x-a.x; y+=b.y-a.y; zoom(k*w(neu)/w(alt),b.x,b.y);
+  });
+  for(const n of ['pointerup','pointercancel','lostpointercapture']) c.addEventListener(n,e=>{if(finger.delete(e.pointerId)) zeigen()});
+  c.addEventListener('wheel',e=>{e.preventDefault(); if(!bild) return; const p=punkt(e); zoom(k*Math.exp(-e.deltaY*.002),p.x,p.y)},{passive:false});
+  c.addEventListener('keydown',e=>{
+    const s={ArrowLeft:[25,0],ArrowRight:[-25,0],ArrowUp:[0,25],ArrowDown:[0,-25]}[e.key];
+    if(s){x+=s[0]; y+=s[1]; halten(); zeigen()} else if(e.key==='+') zoom(k*1.15); else if(e.key==='-') zoom(k/1.15); else return;
+    e.preventDefault();
+  });
+  new ResizeObserver(zeigen).observe(c);
+  d.addEventListener('click',e=>{
+    const w=e.target.closest('[data-w]')?.dataset.w; if(!w||!bild) return;
+    if(w==='drehen') drehen(); else if(w==='ganz') mitte(istGanz()?voll():ganz()); else zoom(k*(w==='plus'?1.2:1/1.2));
+  });
+  $('cropno').onclick=()=>d.close('no'); $('cropok').onclick=()=>d.close('ok');
+  return async(file,titel)=>{
+    const url=URL.createObjectURL(file);
+    try{
+      const i=new Image(); i.src=url; await i.decode();
+      const s=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight)), l=leinwand(Math.round(i.naturalWidth*s),Math.round(i.naturalHeight*s)), g=l.getContext('2d');
+      g.fillStyle='#fff'; g.fillRect(0,0,l.width,l.height); g.drawImage(i,0,0,l.width,l.height); nimm(l);
+    }finally{URL.revokeObjectURL(url)}
+    $('croptitel').textContent=titel;
+    d.querySelector('.crophilfe').textContent='Schieben mit einem Finger, zoomen mit zwei.'+(bar?'':' Alle mit dem Link können das Foto sehen.');
+    d.returnValue=''; d.showModal(); mitte(voll());
+    await new Promise(r=>d.addEventListener('close',r,{once:true}));
+    let data=null;
+    if(d.returnValue==='ok'){
+      const l=leinwand(B,H); male(l.getContext('2d'),1);
+      let q=.8; data=l.toDataURL('image/jpeg',q);
+      while(data.length>=290000&&q>.3) data=l.toDataURL('image/jpeg',q-=.1);
+    }
+    bild=klein=null; finger.clear();
+    return data;
+  };
+})();
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!photoFor) return;
+  const n=photoFor;
+  try{
+    const data=await crop(f,n);
+    if(data) await api.photo(n,data);
+  }catch(x){fail(x)}
+});
+function editRecipe(name){
+  const d=document.getElementById('edit'), r=all().find(r=>r.n===name), k=d.querySelector('select'), t=d.querySelector('textarea');
+  d.querySelector('p').textContent=name; k.value=r.k; t.value=r.z.join('\n');
+  document.getElementById('editreset').hidden=!menu.edits?.[name];
+  t.setCustomValidity(''); t.oninput=()=>t.setCustomValidity('');
+  // Ohne Zutaten bleibt das Fenster offen, damit nichts verloren geht
+  document.getElementById('editok').onclick=e=>{if(!t.value.trim()){e.preventDefault(); t.setCustomValidity('Bitte mindestens eine Zutat eingeben.'); t.reportValidity()}};
+  d.returnValue=''; d.showModal();
+  d.addEventListener('close',async()=>{
+    const z=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(d.returnValue==='ok')(menu.edits||={})[name]={k:k.value,z};
+    else if(d.returnValue==='reset') delete menu.edits[name];
+    else return;
+    api.save(); render();
+  },{once:true});
+}
+const favId=name=>'n_'+encodeURIComponent(clip(name.toLowerCase()));
+const EMO={3:'😍',2:'🙂',1:'👎'};
+const openRatings=new Set();
+function showRatings(box,drink,me){
+  const list=orders.filter(o=>o.drink===drink);
+  if(!list.length){box.innerHTML='';return}
+  const who=Object.create(null);
+  list.forEach(o=>{const k=o.name.trim().toLowerCase(), p=who[k]||={name:o.name,e:'',n:0}; p.n++; p.e+=EMO[o.rating]||''});
+  const sum=[3,2,1].map(v=>{const c=list.filter(o=>o.rating===v).length;return c?`${EMO[v]} ${c}`:''}).filter(Boolean);
+  sum.push(`${list.length}× bestellt`);
+  const rows=Object.entries(who).map(([k,p])=>{
+    const info=[k===me?'du':'', p.n>1||k===me?`${p.n}× bestellt`:''].filter(Boolean).join(', ');
+    return `<div class="${k===me?'mine':''}">${p.e||'⏳'} ${esc(p.name)}${info?` (${info})`:''}</div>`}).join('');
+  box.innerHTML=`<details ${openRatings.has(drink)?'open':''}><summary><span><b>${sum.join(' · ')}</b>${who[me]?' <small>✓ auch du</small>':''}</span><span class="wer">Wer?</span></summary><div class="who">${rows}</div></details>`;
+  const d=box.firstChild;
+  d.ontoggle=()=>d.open?openRatings.add(drink):openRatings.delete(drink);
+}
+// Meldungen: Banner, Ton und (falls erlaubt) Systemmitteilung
+const sw=navigator.serviceWorker;
+if(sw&&location.protocol.startsWith('http')) sw.register('sw.js').catch(()=>{});
+function beep(){
+  if(!audio) return;
+  const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.25);
+}
+let toastTimer;
+// Stilles Banner für Rückmeldungen auf eigene Eingaben
+function toast(text,ms=6000){
+  const t=document.getElementById('toast'); t.textContent=text; t.hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,ms);
+}
+function notify(text){
+  toast(text,10000);
+  beep(); navigator.vibrate?.(200);
+  // Mit Push kommt die Systemmitteilung vom Worker, sonst wäre sie doppelt
+  if(!pushSub&&window.Notification&&Notification.permission==='granted')
+    sw?.ready.then(r=>r.showNotification('Hausbar',{body:text,icon:'icon-192.png'})).catch(()=>{});
+}
+// Echtes Push über den Cloudflare Worker, kommt auch bei geschlossener App
+let pushSub=null, pushBusy=null;
+async function pushCall(path,body){
+  if(!PUSH_URL||!firebaseConfig) return;
+  const r=await fetch(PUSH_URL.replace(/\/+$/,'')+'/'+path,body?{method:'POST',body:JSON.stringify(body),keepalive:true}:{});
+  const d=await r.json(); if(!r.ok) throw new Error(d.error); return d;
+}
+const pushOrder=id=>pushCall('order',{id,sub:pushSub}).catch(e=>console.log(e.message));
+const canPush=()=>PUSH_URL&&firebaseConfig&&sw&&window.PushManager&&window.Notification;
+function enablePush(){
+  if(!canPush()||Notification.permission!=='granted'||bar&&!logged) return Promise.resolve(false);
+  return pushBusy||=(async()=>{
+    try{
+      const {key}=await pushCall('key'), reg=await sw.ready;
+      let s=await reg.pushManager.getSubscription();
+      const old=s&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      if(s&&old!==key){await s.unsubscribe(); s=null}
+      s||=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      if(bar) await pushCall('bar',{sub:s,token:await api.token()});
+      pushSub=s.toJSON();
+      if(!bar) mine.filter(o=>!o.done).forEach(o=>pushOrder(o.id));
+      return true;
+    }catch(e){console.log('Push:',e.message); enablePush.error=e.message; return false}
+    finally{pushBusy=null; render()}
+  })();
+}
+const bell=()=>{
+  const b='<button class="f" data-bell="1">🔔 Benachrichtigungen einschalten</button>', p=window.Notification&&sw&&Notification.permission;
+  if(p==='default') return b;
+  if(!PUSH_URL||!firebaseConfig) return '';
+  if(p==='denied') return '<p><small>🔕 Benachrichtigungen sind für diese App in den Geräte-Einstellungen gesperrt.</small></p>';
+  if(p==='granted') return canPush()&&!pushSub&&!pushBusy?b:'';
+  return /iP(hone|ad|od)|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
+    ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.</small></p>':'';
+};
+// „Fertig“ an der Bar: erst nach 5 Sekunden melden, bis dahin rückgängig zu machen
+const pending=new Map();
+const commitDone=id=>{if(!pending.has(id)) return; clearTimeout(pending.get(id)); api.done(id); pending.delete(id)};
+const flushDone=()=>[...pending.keys()].forEach(commitDone);
+addEventListener('pagehide',flushDone);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) flushDone()});
+function ready(m,done){
+  if(done&&!m.done){notify('✅ Dein '+m.drink+' ist fertig, bitte abholen.'); m.done=true; localStorage.setItem('mine',JSON.stringify(mine))}
+}
+// Einkaufsliste: Zutaten aller aktiven Drinks ohne Mengen
+const have=new Set((()=>{try{return JSON.parse(localStorage.getItem('have')||'[]')}catch(e){return []}})());
+const saveHave=()=>{try{localStorage.setItem('have',JSON.stringify([...have]))}catch(e){}};
+const bare=z=>z.trim().replace(/^obenauf:\s*/i,'').replace(/^50\s*\/\s*50\s+/,'')
+  .replace(/^(einige |ein paar )?(tropfen|spritzer|schuss|dash)\s+/i,'')
+  .replace(/^(ca\.\s*)?[\d½¼¾.,\/]+(\s*[–-]\s*[\d½¼¾.,]+)?\s*((cl|ml|l|bl|el|tl|g|x|barlöffel|spritzer|dash|tropfen|stück|scheiben?)(?![a-zäöü]))?\.?\s*/i,'')
+  .replace('(alkoholfrei!)','(alkoholfrei)').trim();
+const GROUPS=['Spirituosen & Liköre','Säfte','Sirup','Sonstiges'];
+const group=n=>/alkoholfrei/i.test(n)?3:/sirup|grenadine/i.test(n)?2:/saft|nektar/i.test(n)?1:/gin\b|rum|vodka|wodka|tequila|malibu|bacardi|brandy|cointreau|triple|curaçao|likör|whisk|amaretto|campari|aperol|sekt|prosecco|red orange|cognac|cognak|kognak|weinbrand|armagnac|calvados|grappa|korn|schnaps|wermut|vermouth|martini|absinth|pernod|sambuca|baileys|kahl[uú]a|champagner|wein\b/i.test(n)?0:3;
+const partsOf=z=>(/^50\s*\/\s*50/.test(z)?bare(z).split('&'):[bare(z)]).map(p=>p.trim()).filter(p=>p&&p.toLowerCase()!=='wasser');
+// Nicht mehr verfügbare Zutaten; bei „A oder B“ reicht eine der beiden
+const isOut=p=>{const o=menu.out||[], k=p.toLowerCase(), alt=k.split(' oder '); return o.includes(k)||(alt.length>1&&alt.every(a=>o.includes(a)))};
+const missing=r=>r.z.flatMap(partsOf).filter(isOut);
+function shopList(drinks=all().filter(r=>!menu.off.includes(r.n))){
+  const items=new Map();
+  drinks.forEach(r=>r.z.flatMap(partsOf).forEach(p=>items.set(p.toLowerCase(),p)));
+  // „A oder B“ weglassen, wenn beides ohnehin auf der Liste steht
+  items.forEach((v,k)=>{const p=k.split(' oder '); if(p.length>1&&p.every(x=>items.has(x))) items.delete(k)});
+  return [...items.values()].sort((a,b)=>a.localeCompare(b,'de'));
+}
+function shopView(){
+  const list=shopList(), n=all().filter(r=>!menu.off.includes(r.n)).length;
+  if(!list.length) return '<p>Keine aktiven Drinks.</p>';
+  return `<p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><nav><button class="p" data-share="1">📤 Fehlendes teilen</button><button data-clearhave="1">Alle Haken entfernen</button></nav><div class="shop">`
+    +GROUPS.map((g,i)=>{const l=list.filter(x=>group(x)===i);return l.length?`<div class="c"><h3>${g}</h3>${l.map(x=>`<label><input type="checkbox" data-have="${esc(x)}" ${have.has(x.toLowerCase())&&!isOut(x)?'checked':''}><span>${esc(x)}${isOut(x)?' <b>(leer)</b>':''}</span></label>`).join('')}</div>`:''}).join('')+'</div>';
+}
+// Sicherung: alles aus der Datenbank als eine JSON-Datei
+let restoring=false;
+function backupView(){
+  const last=localStorage.getItem('lastBackup');
+  return `<div class="c"><h3>Sicherung erstellen</h3><p>Enthält ${orders.length} Bestellungen mit Bewertungen, ${Object.keys(photos).length} Fotos, ${menu.own.length} eigene Rezepte, ${Object.keys(favs).length} Lieblingsdrinks sowie Änderungen und Einstellungen.</p><p>Die Datei enthält die Namen der Gäste.</p><button class="p f" data-backup="1">💾 Sicherung speichern</button>${last?`<p>Zuletzt auf diesem Gerät: ${esc(last)}</p>`:''}</div>
+  <div class="c"><h3>Wiederherstellen</h3><p>Liest eine Sicherungsdatei ein. Gleiche Einträge werden überschrieben, neuere Bestellungen und Fotos bleiben erhalten.</p><button class="f" data-restore="1">📂 Datei auswählen</button></div>`;
+}
+function backup(){
+  const data={format:'hausbar-sicherung',version:1,date:new Date().toISOString(),menu,orders,photos,favs};
+  const name='Hausbar-Sicherung-'+new Date().toLocaleDateString('sv')+'.json';
+  const file=new File([JSON.stringify(data)],name,{type:'application/json'});
+  const done=()=>{localStorage.setItem('lastBackup',new Date().toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}));render()};
+  const download=()=>{const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); done()};
+  // iPad/iPhone: Teilen-Menü („In Dateien sichern“), sonst normaler Download
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))
+    navigator.share({files:[file]}).then(done,e=>{if(e.name!=='AbortError') download()});
+  else download();
+}
+// Nur bekannte Felder mit passenden Werten übernehmen
+function readBackup(text){
+  const d=JSON.parse(text); if(d?.format!=='hausbar-sicherung') throw new Error('Das ist keine Hausbar-Sicherung.');
+  const str=(v,n)=>typeof v==='string'&&v.length>0&&v.length<=n;
+  const recipe=r=>r&&str(r.k,20)&&Array.isArray(r.z)&&r.z.every(z=>typeof z==='string');
+  const m=d.menu||{};
+  return {date:d.date,
+    menu:{off:(m.off||[]).filter(x=>str(x,60)),own:(m.own||[]).filter(r=>recipe(r)&&str(r.n,60)),
+      edits:Object.fromEntries(Object.entries(m.edits||{}).filter(([,r])=>recipe(r))),style:typeof m.style==='string'?m.style:'',out:(m.out||[]).filter(x=>str(x,100)),outMode:m.outMode==='hide'?'hide':'banner'},
+    orders:(d.orders||[]).filter(o=>o&&str(o.id,100)&&!o.id.includes('/')&&str(o.drink,60)&&typeof o.name==='string'&&o.name.length<=30&&Number.isFinite(o.t))
+      .map(o=>({id:o.id,drink:o.drink,name:o.name,done:!!o.done,t:o.t,...([1,2,3].includes(o.rating)?{rating:o.rating}:{})})),
+    photos:Object.fromEntries(Object.entries(d.photos||{}).filter(([,p])=>typeof p==='string'&&p.startsWith('data:image/jpeg;base64,')&&p.length<300000)),
+    favs:Object.fromEntries(Object.entries(d.favs||{}).filter(([k,f])=>k.startsWith('n_')&&!k.includes('/')&&f&&typeof f.name==='string'&&f.name.length<=30&&str(f.drink,60)).map(([k,f])=>[k,{name:f.name,drink:f.drink}]))};
+}
+async function restore(file){
+  let d; try{d=readBackup(await file.text())}catch(e){return ask(e instanceof SyntaxError?'Die Datei ist beschädigt oder keine Sicherung.':e.message,'OK',false)}
+  const when=new Date(d.date).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+  if(!await ask(`Sicherung vom ${when} einspielen? ${d.orders.length} Bestellungen, ${Object.keys(d.photos).length} Fotos. Rezeptänderungen und Einstellungen werden auf diesen Stand zurückgesetzt.`,'Einspielen')) return;
+  restoring=true; toast('Wird wiederhergestellt …',60000);
+  try{await api.restore(d); restoring=false; toast('✅ Wiederhergestellt.')}
+  catch(e){restoring=false; fail(e)}
+}
+// Sortierung im Reiter „Rezepte & Fotos“, merkt sich die Wahl auf diesem Gerät
+const SORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',kind:'Cocktails / Mocktails',nophoto:'Ohne Foto zuerst',top:'Am häufigsten bestellt'};
+const GSORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',top:'Am häufigsten bestellt',best:'Am besten bewertet'};
+// Bar und Gäste merken sich ihre Wahl getrennt
+const sortKey=bar?'sort':'gsort';
+let sortBy=localStorage.getItem(sortKey)||'';
+const sortPicker=()=>'<label class="mystyle">↕️ Sortieren <select id="sort" data-sort>'+Object.entries(bar?SORTS:GSORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
+function sorted(list){
+  const name=(a,b)=>a.n.localeCompare(b.n,'de'), of=r=>orders.filter(o=>o.drink===r.n), count=r=>of(r).length;
+  // Punkte: 😍 = 2, 🙂 = 1, 👎 = -1, dadurch zählen viele gute Stimmen mehr als eine einzelne
+  const score=r=>of(r).reduce((n,o)=>n+({3:2,2:1,1:-1}[o.rating]||0),0);
+  const by={az:name,za:(a,b)=>name(b,a),kind:(a,b)=>a.k.localeCompare(b.k)||name(a,b),
+    nophoto:(a,b)=>!!photos[a.n]-!!photos[b.n]||name(a,b),top:(a,b)=>count(b)-count(a)||name(a,b),
+    best:(a,b)=>score(b)-score(a)||name(a,b)}[sortBy];
+  return by?[...list].sort(by):list;
+}
+function outView(){
+  const list=shopList(all()), out=menu.out||[], hide=menu.outMode==='hide';
+  const hit=all().filter(r=>!menu.off.includes(r.n)&&missing(r).length).map(r=>r.n).sort((a,b)=>a.localeCompare(b,'de'));
+  return `<div class="c"><h3>Nicht mehr verfügbar</h3><p>Zutat antippen, wenn sie leer ist. Nochmal antippen, wenn sie wieder da ist.</p><nav>${list.map(p=>{const x=out.includes(p.toLowerCase());return `<button data-out="${esc(p)}" class="${x?'p':''}" aria-pressed="${x}">${x?'✕ ':''}${esc(p)}</button>`}).join('')}</nav>
+  <p><b>Betroffene Drinks für Gäste:</b></p><nav><button data-outmode="banner" class="${hide?'':'p'}" aria-pressed="${!hide}">🏷️ „Sold out“ anzeigen</button><button data-outmode="hide" class="${hide?'p':''}" aria-pressed="${hide}">🙈 Ausblenden</button></nav>
+  <p>${hit.length?`Betroffen (${hit.length}): ${hit.map(esc).join(', ')}`:'Zurzeit ist kein Drink betroffen.'}</p></div>`;
+}
+let subTab='out';
+function historyView(del){
+    const who=Object.create(null);
+    [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
+    return Object.values(who).map(l=>`<div class="c"><h3>${esc(l[0].name)} (${l.length})</h3><ul>`+l.map(o=>`<li data-s="${esc(o.name+' '+o.drink)}">${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr<br>${esc(o.drink)} · ${R[o.rating]||'noch nicht bewertet'}${del?` <button data-del="${esc(o.id)}" aria-label="Eintrag löschen">🗑️</button>`:''}</li>`).join('')+'</ul></div>').join('')||'<p>Noch keine Bestellungen.</p>';
+}
+function stylePicker(){
+  const own=localStorage.getItem('style');
+  return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
+}
+document.getElementById('toast').addEventListener('click',e=>e.target.hidden=true);
+app.addEventListener('change',e=>{
+  const x=e.target.dataset.have; if(!x) return;
+  e.target.checked?have.add(x.toLowerCase()):have.delete(x.toLowerCase()); saveHave();
+});
+document.getElementById('restore').addEventListener('change',e=>{const f=e.target.files[0]; e.target.value=''; if(f) restore(f)});
+app.addEventListener('change',e=>{
+  if(e.target.dataset.sort===undefined) return;
+  sortBy=e.target.value; localStorage.setItem(sortKey,sortBy); render();
+});
+app.addEventListener('submit',e=>{
+  e.preventDefault(); const f=e.target.elements;
+  api.login(f.username.value.trim(),f.password.value);
+});
+app.addEventListener('change',e=>{
+  if(e.target.matches('[data-barstyle]')){menu.style=e.target.value;api.save();render();return}
+  if(!e.target.matches('[data-mystyle]')) return;
+  e.target.value==='auto'?localStorage.removeItem('style'):localStorage.setItem('style',e.target.value); render();
+});
+const sending=new Set(); // Drinks, deren Bestellung gerade unterwegs ist
+function guestView(){
+  const hist=filter==='history';
+  // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
+  const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
+  const status=mine.filter(o=>!o.rating&&Date.now()-time(o)<864e5).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
+  const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
+    +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
+    +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
+  const cards=()=>'<div class="g">'+sorted(all()).filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length)).map(r=>`<div class="c${missing(r).length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}">${missing(r).length?`<p class="sold">SOLD OUT<small>Leer: ${missing(r).map(esc).join(', ')}</small></p>`:''}<div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}" ${missing(r).length||sending.has(r.n)?'disabled':''}>${missing(r).length?'Ausverkauft':sending.has(r.n)?'Wird gesendet …':'Bestellen'}</button></div>`).join('')+'</div>';
+  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" aria-label="Dein Name" maxlength="30" value="${esc(localStorage.getItem('name')||'')}">`
+    +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
+    +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}${hist?'':sortPicker()}</aside>`
+    +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
+}
+function barView(){
+  if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
+  let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle '+(got.menu?'':'disabled')+'>'
+    +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['shop','Einkauf'],['backup','Sicherung'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
+  const need={menu:['menu'],shop:['menu'],photos:['menu','photos'],backup:['menu','photos','favs','orders']}[tab]||[];
+  if(need.some(k=>!got[k])) h+='<p>⏳ Wird geladen …</p>';
+  else if(tab==='orders'){
+    const open=orders.filter(o=>!o.done);
+    h+=open.length?'<div class="g">'+open.map(o=>{const r=all().find(r=>r.n===o.drink);
+      return `<div class="c"><h3>${esc(o.drink)}</h3>für <b>${esc(o.name)}</b>${r?list(r):''}${pending.has(o.id)?`<p><b>✅ Wird als fertig gemeldet …</b></p><button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>`}</div>`}).join('')+'</div>':'<p>Keine offenen Bestellungen.</p>';
+  } else if(tab==='backup'){
+    h+=backupView();
+  } else if(tab==='shop'){
+    h+=shopView();
+  } else if(tab==='history'){
+    h+=historyView(true);
+  } else if(tab==='photos'){
+    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat">'+sortPicker()+'<div class="g">'+sorted(all()).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}${menu.own.some(o=>o.n===r.n)?`<button class="f" data-delrecipe="${esc(r.n)}">🗑️ Rezept löschen</button>`:''}</div>`).join('')+'</div>';
+  } else if(tab==='menu'){
+    h+=tabs([['out','🚫 Verfügbarkeit'],['card','👁️ Karte'],['new','➕ Neues Rezept']],subTab,'sub').replace('<nav>','<div class="subbar"><nav class="sub" aria-label="Bereiche der Verwaltung">').replace('</nav>','</nav></div>');
+    if(subTab==='out') h+=outView();
+    else if(subTab==='new') h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name" aria-label="Name" maxlength="60"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div>';
+    else h+='<p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
+    +all().sort((a,b)=>a.n.localeCompare(b.n,'de')).map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
+  } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  if(api.logout) h+='<p><button data-logout="1">Abmelden</button></p>';
+  return h;
+}
+app.addEventListener('click',async e=>{
+  const d=e.target.closest('button')?.dataset; if(!d) return;
+  if(d.reload) return location.reload();
+  const val=id=>document.getElementById(id).value.trim();
+  if(d.spirit!==undefined){spirit=d.spirit;render()}
+  if(d.mine){onlyMine=!onlyMine;render()}
+  if(d.filter){filter=d.filter; if(filter!=='history')kind=filter; render(); scrollTo(0,0)}
+  if(d.page){filter=kind;render();scrollTo(0,0)}
+  if(d.tab){tab=d.tab;render()}
+  if(d.backup) backup();
+  if(d.restore) document.getElementById('restore').click();
+  if(d.sub){subTab=d.sub;render()}
+  if(d.out){const k=d.out.toLowerCase(), o=menu.out||=[], i=o.indexOf(k); i<0?o.push(k):o.splice(i,1); api.save(); render()}
+  if(d.outmode){menu.outMode=d.outmode; api.save(); render()}
+  if(d.clearhave){have.clear();saveHave();render()}
+  if(d.share){
+    const miss=shopList().filter(x=>!have.has(x.toLowerCase())||isOut(x));
+    if(!miss.length) return ask('Alles abgehakt, nichts fehlt.','OK',false);
+    const text='Einkaufsliste Hausbar\n'+miss.map(x=>'• '+x).join('\n');
+    if(navigator.share) navigator.share({text}).catch(()=>{});
+    else navigator.clipboard.writeText(text).then(()=>toast('Liste kopiert.'),()=>ask(text,'OK',false));
+  }
+  if(d.order){
+    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    if(!await ask(d.order+' bestellen?','Bestellen')) return;
+    const r=all().find(r=>r.n===d.order);
+    if(r&&missing(r).length){render(); return ask(d.order+' ist leider gerade ausverkauft.','OK',false)}
+    if(!r||menu.off.includes(d.order)){render(); return ask(d.order+' ist nicht mehr auf der Karte.','OK',false)}
+    if(navigator.onLine===false) return ask('Du bist gerade offline. Bitte bestelle, sobald du wieder Internet hast.','OK',false);
+    if(sending.has(d.order)) return;
+    localStorage.setItem('name',name); sending.add(d.order); render();
+    const slow=setTimeout(()=>toast('⏳ Das Netz ist langsam. Deine Bestellung wird noch gesendet, bitte nicht nochmal bestellen.',15000),6000);
+    try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
+      mine.push({id,drink:d.order,t:Date.now()}); localStorage.setItem('mine',JSON.stringify(mine));
+      toast('✅ '+d.order+' ist bestellt. Den Stand siehst du oben auf der Karte.')}catch(x){fail(x)}
+    finally{clearTimeout(slow); sending.delete(d.order); render()}
+  }
+  if(d.done&&!pending.has(d.done)){pending.set(d.done,setTimeout(()=>commitDone(d.done),5000)); render()}
+  if(d.undone){clearTimeout(pending.get(d.undone)); pending.delete(d.undone); render()}
+  if(d.logout&&await ask('Von der Bar abmelden? Dieses Gerät bekommt dann keine Mitteilungen über Bestellungen mehr.','Abmelden')) api.logout().catch(fail);
+  if(d.delrecipe&&await ask('Rezept „'+d.delrecipe+'“ endgültig löschen?'+(photos[d.delrecipe]?' Das Foto wird mitgelöscht.':''),'Löschen')){
+    const n=d.delrecipe;
+    menu.own=menu.own.filter(r=>r.n!==n); menu.off=menu.off.filter(x=>x!==n); if(menu.edits) delete menu.edits[n];
+    api.save(); if(photos[n]) api.photo(n,null); render();
+  }
+  if(d.bell){
+    await Notification.requestPermission(); render();
+    if(Notification.permission==='granted'){
+      if(!canPush()||await enablePush()) notify('🔔 Benachrichtigungen sind an.');
+      else ask('Benachrichtigungen bei geschlossener App konnten nicht eingeschaltet werden: '+enablePush.error,'OK',false);
+    }
+  }
+  if(d.fav){
+    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    const id=favId(name), old=favs[id]?.drink;
+    if(old===d.fav) api.fav(id,null);
+    else if(!old||await ask('Dein Liebling ist bisher „'+old+'“. Zu „'+d.fav+'“ wechseln?','Wechseln')) api.fav(id,{name,drink:d.fav});
+  }
+  if(d.edit) editRecipe(d.edit);
+  if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
+  if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
+  if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
+  if(d.rate) api.rate(d.id,+d.rate);
+  if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
+  if(d.add){
+    const n=val('rn').slice(0,60), z=val('rz').split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!n||!z.length) return ask('Bitte einen Namen und mindestens eine Zutat eingeben.','OK',false);
+    if(all().some(r=>r.n.toLowerCase()===n.toLowerCase())) return ask('Einen Drink namens „'+n+'“ gibt es schon.','OK',false);
+    menu.own.push({n,k:val('rk'),z}); api.save(); document.getElementById('rn').value=document.getElementById('rz').value=''; render();
+  }
+});
+addEventListener('hashchange',()=>location.reload());
+function lost(){
+  if(api) return;
+  app.innerHTML='<h1>Keine Verbindung</h1><p>Die Karte konnte nicht geladen werden. Bitte prüfe dein Internet.</p><button class="p f" data-reload="1">Neu laden</button>';
+}
+const slowStart=setTimeout(lost,15000);
+addEventListener('online',()=>{if(!api) location.reload()});
+try{api=firebaseConfig?await cloud():local()}catch(e){console.log(e); lost()}
+clearTimeout(slowStart);
+if(api){if(!bar) enablePush(); render()}
+</script></body></html>
