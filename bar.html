@@ -538,6 +538,16 @@ async function restore(file){
   try{await api.restore(d); restoring=false; notify('✅ Wiederhergestellt.')}
   catch(e){restoring=false; fail(e)}
 }
+// Sortierung im Reiter „Rezepte & Fotos“, merkt sich die Wahl auf diesem Gerät
+const SORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',kind:'Cocktails / Mocktails',nophoto:'Ohne Foto zuerst',top:'Am häufigsten bestellt'};
+let sortBy=localStorage.getItem('sort')||'';
+const sortPicker=()=>'<label class="mystyle">↕️ Sortieren <select data-sort>'+Object.entries(SORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
+function sorted(list){
+  const name=(a,b)=>a.n.localeCompare(b.n,'de'), count=r=>orders.filter(o=>o.drink===r.n).length;
+  const by={az:name,za:(a,b)=>name(b,a),kind:(a,b)=>a.k.localeCompare(b.k)||name(a,b),
+    nophoto:(a,b)=>!!photos[a.n]-!!photos[b.n]||name(a,b),top:(a,b)=>count(b)-count(a)||name(a,b)}[sortBy];
+  return by?[...list].sort(by):list;
+}
 function historyView(del){
     const who={};
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
@@ -554,6 +564,10 @@ app.addEventListener('change',e=>{
   e.target.checked?have.add(x.toLowerCase()):have.delete(x.toLowerCase()); saveHave();
 });
 document.getElementById('restore').addEventListener('change',e=>{const f=e.target.files[0]; e.target.value=''; if(f) restore(f)});
+app.addEventListener('change',e=>{
+  if(e.target.dataset.sort===undefined) return;
+  sortBy=e.target.value; localStorage.setItem('sort',sortBy); render();
+});
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
   api.login(f.username.value.trim(),f.password.value);
@@ -590,7 +604,7 @@ function barView(){
   } else if(tab==='history'){
     h+=historyView(true);
   } else if(tab==='photos'){
-    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat"><div class="g">'+all().map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
+    h+='<input id="q" type="search" class="f" placeholder="🔍 Drink oder Zutat">'+sortPicker()+'<div class="g">'+sorted(all()).map(r=>`<div class="c" data-s="${esc(r.n+' '+r.z.join(' '))}"><h3>${esc(r.n)}</h3>${list(r)}<button class="f" data-edit="${esc(r.n)}">✏️ Rezept bearbeiten</button>${img(r.n)||'<div class="photo nophoto">Noch kein Foto</div>'}<button class="p f" data-shoot="${esc(r.n)}">📷 ${photos[r.n]?'Neues Foto':'Foto hinzufügen'}</button>${photos[r.n]?`<button class="f" data-unshoot="${esc(r.n)}">Foto entfernen</button>`:''}</div>`).join('')+'</div>';
   } else if(tab==='menu'){
     h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div><p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
