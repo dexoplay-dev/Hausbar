@@ -180,42 +180,71 @@ const got={menu:false,photos:false,favs:false,orders:false};
 // Name auf 30 Zeichen kürzen, ohne ein Emoji in der Mitte zu zerschneiden
 const clip=n=>n.trim().slice(0,30).replace(/[\uD800-\uDBFF]$/,'');
 
+// Zugang der Gäste: gemeinsames Konto, der Party-Code aus dem QR-Code ist das Passwort
+const GAST='gast@example.com';
+const cleanCode=c=>String(c||'').toLowerCase().replace(/\s+/g,'');
+let authReady=false, codeMsg='', access={code:null,error:'',loaded:false};
+let linkCode=''; try{linkCode=cleanCode(decodeURIComponent(location.hash.match(/^#code=(.+)$/)?.[1]||''))}catch(e){}
+if(linkCode) history.replaceState(null,'',location.pathname+location.search);
+
 async function cloud(){
   const v='https://www.gstatic.com/firebasejs/12.0.0/';
   const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(v+'firebase-'+m+'.js')));
-  const a=A.initializeApp(firebaseConfig), db=F.initializeFirestore(a,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}), auth=U.getAuth(a);
+  // Eigener Name für Gäste, sonst würde ihre Anmeldung das Bar-Login im selben Browser ersetzen
+  const a=bar?A.initializeApp(firebaseConfig):A.initializeApp(firebaseConfig,'gast'), db=F.initializeFirestore(a,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}), auth=U.getAuth(a);
   const mref=F.doc(db,'menu','main'), seen={};
   // Erst kommt der Zwischenspeicher, dann der Server. Reine Statuswechsel ohne neue Daten zeichnen nicht neu
-  const sync=(ref,key,cb,err=fail)=>{let first=true; return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
+  const sync=(ref,key,cb,err=e=>{if(logged) fail(e)})=>{let first=true; return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
     const fresh=!s.metadata.fromCache&&!got[key]; if(fresh) got[key]=true;
     if(!first&&!fresh&&s.docChanges&&!s.docChanges().length) return;
     first=false; cb(s); render()},err)};
-  sync(mref,'menu',s=>{menu={off:[],own:[],...s.data()}});
-  // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
-  sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{photos[decodeURIComponent(d.id)]=d.data().data}catch(e){}})});
-  // Fehler hier still lassen, falls die Regel noch fehlt
-  sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data())},e=>{got.favs=true;console.log(e.message);render()});
-  // Neue Bestellungen tragen die Uhrzeit des Servers, ältere eine Zahl vom Gäste-Handy
-  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); return o};
-  const pref=n=>F.doc(db,'photos',encodeURIComponent(n));
-  const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
-    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
-    else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},fail)};
-  if(!bar) mine.forEach(o=>watch(o.id));
-  let stop;
-  U.onAuthStateChanged(auth,u=>{logged=!!u; if(u) enablePush(); stop&&stop(); stop=null;
-    if(u||!bar) stop=sync(F.collection(db,'orders'),'orders',s=>{
+  const listen=()=>[
+    sync(mref,'menu',s=>{menu={off:[],own:[],...s.data()}}),
+    // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
+    sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{photos[decodeURIComponent(d.id)]=d.data().data}catch(e){}})}),
+    // Fehler hier still lassen, falls die Regel noch fehlt
+    sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data())},e=>{got.favs=true;console.log(e.message);render()}),
+    sync(F.collection(db,'orders'),'orders',s=>{
       const n=s.docs.map(order).sort((x,y)=>x.t-y.t);
       if(s.size||!s.metadata.fromCache) ding(n); // leerer Zwischenspeicher zählt nicht als erster Stand
-      orders=n});
-    render()});
+      orders=n}),
+    ...(bar?[F.onSnapshot(cref,{includeMetadataChanges:true},s=>{access={error:'',code:null,...s.data(),loaded:s.exists()||!s.metadata.fromCache};render()},e=>{access={code:null,error:e.code};render()})]:[])
+  ];
+  // Neue Bestellungen tragen die Uhrzeit des Servers, ältere eine Zahl vom Gäste-Handy
+  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); return o};
+  const cref=F.doc(db,'config','zugang'), pref=n=>F.doc(db,'photos',encodeURIComponent(n));
+  const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
+    const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
+    else if(i>=0&&!s.metadata.fromCache){mine.splice(i,1);localStorage.setItem('mine',JSON.stringify(mine));render()}},e=>{if(logged) fail(e)})};
+  // Gast mit Code anmelden. Der Code bleibt auf dem Gerät, damit man nur einmal scannen muss
+  const enter=async code=>{
+    try{await U.signInWithEmailAndPassword(auth,GAST,code); localStorage.setItem('code',code); codeMsg=''; return true}
+    catch(e){
+      if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code)){codeMsg='Dieser Party-Code gilt nicht (mehr). Bitte scanne den aktuellen QR-Code.'; if(localStorage.getItem('code')===code) localStorage.removeItem('code')}
+      else codeMsg=e.code==='auth/too-many-requests'?'Zu viele Versuche. Bitte warte ein paar Minuten.':'Anmelden hat nicht geklappt. Bitte prüfe dein Internet und versuche es nochmal.';
+      return false}
+  };
+  let stops=[];
+  U.onAuthStateChanged(auth,async u=>{
+    stops.forEach(f=>f()); stops=[]; for(const id in seen){seen[id](); delete seen[id]}
+    if(!u) logged=false;
+    if(!bar&&(linkCode||!u)){
+      const c=linkCode||localStorage.getItem('code'); linkCode='';
+      // Bei Erfolg meldet sich onAuthStateChanged erneut, außer der Gast war schon angemeldet
+      if(c&&await enter(c)&&!u) return;
+    }
+    if(auth.currentUser?.uid!==u?.uid) return;
+    authReady=true; logged=!!u;
+    if(u){stops=listen(); if(!bar) mine.forEach(o=>watch(o.id)); enablePush()}
+    render();
+  });
   return {
     add:async o=>{
       const c=F.collection(db,'orders');
       // Falls die Regeln eine Zahl verlangen, wie früher die Uhrzeit des Handys nehmen
       const r=await F.addDoc(c,{...o,t:F.serverTimestamp()}).catch(e=>{if(e.code!=='permission-denied') throw e; return F.addDoc(c,o)});
       watch(r.id); pushOrder(r.id); return r.id},
-    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).then(()=>pushCall('done',{id}).catch(e=>console.log(e.message)),fail),
+    done:id=>F.updateDoc(F.doc(db,'orders',id),{done:true}).then(()=>auth.currentUser.getIdToken()).then(token=>pushCall('done',{id,token}).catch(e=>console.log(e.message)),fail),
     token:()=>auth.currentUser?.getIdToken(),
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
@@ -237,6 +266,23 @@ async function cloud(){
       'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'E-Mail oder Passwort ist falsch.',
       'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.','auth/too-many-requests':'Zu viele Versuche. Bitte warte ein paar Minuten.',
       'auth/network-request-failed':'Keine Verbindung zum Internet.'}[e.code]||'Anmelden hat nicht geklappt: '+e.message,'OK',false)),
+    enter,
+    // Neuen Party-Code setzen: ändert das Passwort des Gäste-Kontos, beim ersten Mal wird es angelegt
+    setCode:async neu=>{
+      const old=[access.code,access.next].filter(Boolean);
+      // Erst merken, dann ändern: So geht der Code auch bei einem Abbruch nicht verloren
+      await F.setDoc(cref,{code:access.code||null,next:neu});
+      const x=A.initializeApp(firebaseConfig,'code'+Date.now());
+      try{
+        const xa=U.initializeAuth(x,{persistence:U.inMemoryPersistence});
+        const bad=e=>{if(!['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code)) throw e};
+        let u=null;
+        for(const c of old) u||=(await U.signInWithEmailAndPassword(xa,GAST,c).catch(bad))?.user;
+        if(u) await U.updatePassword(u,neu);
+        else if(!await U.signInWithEmailAndPassword(xa,GAST,neu).catch(bad)) await U.createUserWithEmailAndPassword(xa,GAST,neu);
+        await F.setDoc(cref,{code:neu});
+      }finally{A.deleteApp(x)}
+    },
     logout:async()=>{
       flushDone();
       // Ohne Abo beim Browser stellt der Push-Dienst nichts mehr zu, der Worker räumt das Gerät dann selbst auf
@@ -254,7 +300,7 @@ function local(){
     mine.forEach(m=>{const o=n.find(o=>o.id===m.id);ready(m,o?.done);m.done=o?.done;m.rating=o?.rating})};
   const put=()=>localStorage.setItem('orders',JSON.stringify(orders));
   for(const k in got) got[k]=true;
-  logged=true; load(); addEventListener('storage',()=>{load();render()});
+  logged=authReady=true; load(); addEventListener('storage',()=>{load();render()});
   return {
     add:async o=>{const id=Date.now()+'';orders.push({id,...o});put();return id},
     done:id=>{orders.find(o=>o.id===id).done=true;put();render()},
@@ -343,7 +389,7 @@ function render(){
   if(keep) document.getElementById(keep.id)?.focus();
   search();
   const q=document.getElementById('qr');
-  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,''),width:220,height:220})},
+  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,'')+(q.dataset.code?'#code='+encodeURIComponent(q.dataset.code):''),width:220,height:220})},
     ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
 }
 let qrLib=null;
@@ -527,10 +573,10 @@ async function pushCall(path,body){
   const r=await fetch(PUSH_URL.replace(/\/+$/,'')+'/'+path,body?{method:'POST',body:JSON.stringify(body),keepalive:true}:{});
   const d=await r.json(); if(!r.ok) throw new Error(d.error); return d;
 }
-const pushOrder=id=>pushCall('order',{id,sub:pushSub}).catch(e=>console.log(e.message));
+const pushOrder=async id=>pushCall('order',{id,sub:pushSub,token:await api?.token?.()}).catch(e=>console.log(e.message));
 const canPush=()=>PUSH_URL&&firebaseConfig&&sw&&window.PushManager&&window.Notification;
 function enablePush(){
-  if(!canPush()||Notification.permission!=='granted'||bar&&!logged) return Promise.resolve(false);
+  if(!canPush()||Notification.permission!=='granted'||!logged) return Promise.resolve(false);
   return pushBusy||=(async()=>{
     try{
       const {key}=await pushCall('key'), reg=await sw.ready;
@@ -553,7 +599,7 @@ const bell=()=>{
   if(p==='denied') return '<p><small>🔕 Benachrichtigungen sind für diese App in den Geräte-Einstellungen gesperrt.</small></p>';
   if(p==='granted') return canPush()&&!pushSub&&!pushBusy?b:'';
   return /iP(hone|ad|od)|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
-    ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.</small></p>':'';
+    ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.'+(!bar&&localStorage.getItem('code')?' Dort einmal den Party-Code eingeben: <b>'+esc(localStorage.getItem('code'))+'</b>':'')+'</small></p>':'';
 };
 // „Fertig“ an der Bar: erst nach 5 Sekunden melden, bis dahin rückgängig zu machen
 const pending=new Map();
@@ -676,6 +722,7 @@ app.addEventListener('change',e=>{
 });
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
+  if(e.target.id==='door'){const b=e.target.querySelector('button'); b.disabled=true; api.enter(cleanCode(f.code.value)).then(ok=>{if(!ok) render()}); return}
   api.login(f.username.value.trim(),f.password.value);
 });
 app.addEventListener('change',e=>{
@@ -685,6 +732,8 @@ app.addEventListener('change',e=>{
 });
 const sending=new Set(); // Drinks, deren Bestellung gerade unterwegs ist
 function guestView(){
+  if(!authReady) return '<h1>🍹 Hausbar</h1><p>Lädt …</p>';
+  if(!logged) return '<h1>🍹 Hausbar</h1><p>'+(codeMsg?'<b>'+esc(codeMsg)+'</b>':'Scanne den QR-Code an der Bar oder gib den Party-Code ein.')+'</p><form id="door"><input id="code" class="f" aria-label="Party-Code" placeholder="Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required><button type="submit" class="p f">Eintreten</button></form>';
   const hist=filter==='history';
   // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
   const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
@@ -698,7 +747,23 @@ function guestView(){
     +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}${hist?'':sortPicker()}</aside>`
     +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
 }
+// Vorschlag für einen Party-Code, gut vorzulesen und schwer zu erraten
+function newCode(){
+  const w=['mojito','spritz','limette','kirsche','ananas','kokos','minze','mango','zucker','orange','ingwer','sahne','shaker','eiswuerfel','olive','zimt'];
+  const z=crypto.getRandomValues(new Uint32Array(3));
+  return w[z[0]%16]+'-'+w[z[1]%16]+'-'+(1000+z[2]%9000);
+}
+function qrView(){
+  if(!api.setCode) return '<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  if(access.error) return '<p><b>Der Party-Code kann nicht gelesen werden.</b> Bitte zuerst die neuen Firestore-Regeln veröffentlichen, siehe ANLEITUNG-ZUGANG.md.</p>';
+  if(!access.loaded) return '<p>⏳ Wird geladen …</p>';
+  const c=access.next?null:access.code;
+  return (c?`<p>Gäste scannen diesen Code:</p><div id="qr" data-code="${esc(c)}" style="background:#fff;padding:16px;display:inline-block"></div><p>Zum Eintippen: <b>${esc(c)}</b></p>`
+    :'<p><b>Es gibt noch keinen gültigen Party-Code.</b> Ohne Code kommen keine Gäste herein.</p>')
+    +`<div class="c"><h3>${c?'Neuer Party-Code':'Party-Code festlegen'}</h3>${c?'<p>Danach gelten alte QR-Codes nicht mehr. Wer gerade angemeldet ist, bleibt es noch bis zu einer Stunde.</p>':''}<input id="newcode" class="f" aria-label="Neuer Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" value="${esc(access.next||newCode())}"><button class="p f" data-setcode="1">${c?'Code ändern':'Code festlegen'}</button></div>`;
+}
 function barView(){
+  if(!authReady) return '<h1>Bar</h1><p>Lädt …</p>';
   if(!logged) return '<h1>Bar-Login</h1><form id="login" method="post" action="#"><input id="mail" name="username" class="f" type="email" autocomplete="username" placeholder="E-Mail" aria-label="E-Mail" required><input id="pw" name="password" class="f" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" required><button type="submit" class="p f">Anmelden</button></form>';
   let h='<h1>Bar</h1>'+bell()+'<label class="mystyle">🎨 Style für alle <select data-barstyle '+(got.menu?'':'disabled')+'>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label>'+tabs([['orders','Bestellungen'],['history','Verlauf'],['shop','Einkauf'],['backup','Sicherung'],['menu','Verwaltung'],['photos','Rezepte & Fotos'],['qr','QR-Code']],tab,'tab');
@@ -722,7 +787,7 @@ function barView(){
     else if(subTab==='new') h+='<div class="c"><h3>Neues Rezept</h3><input id="rn" class="f" placeholder="Name" aria-label="Name" maxlength="60"><select id="rk" class="f"><option>Cocktail</option><option>Mocktail</option></select><textarea id="rz" class="f" rows="5" placeholder="Eine Zutat pro Zeile"></textarea><button class="p f" data-add="1">Speichern</button></div>';
     else h+='<p>Antippen = auf der Karte ein- oder ausblenden</p><nav>'
     +all().sort((a,b)=>a.n.localeCompare(b.n,'de')).map(r=>`<button data-toggle="${esc(r.n)}" class="${menu.off.includes(r.n)?'off':''}">${esc(r.n)}</button>`).join('')+'</nav>';
-  } else h+='<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  } else h+=qrView();
   if(api.logout) h+='<p><button data-logout="1">Abmelden</button></p>';
   return h;
 }
@@ -765,6 +830,15 @@ app.addEventListener('click',async e=>{
   }
   if(d.done&&!pending.has(d.done)){pending.set(d.done,setTimeout(()=>commitDone(d.done),5000)); render()}
   if(d.undone){clearTimeout(pending.get(d.undone)); pending.delete(d.undone); render()}
+  if(d.setcode){
+    const c=cleanCode(val('newcode'));
+    if(c.length<8) return ask('Der Party-Code braucht mindestens 8 Zeichen.','OK',false);
+    if(access.code&&!await ask('Party-Code ändern? Alle Gäste müssen dann den neuen QR-Code scannen.','Ändern')) return;
+    e.target.closest('button').disabled=true;
+    try{await api.setCode(c); document.getElementById('newcode').value=newCode(); render(); toast('✅ Der neue Party-Code gilt.')}
+    catch(x){render(); ask({'auth/admin-restricted-operation':'In Firebase ist die Registrierung abgeschaltet. Lege dort unter Authentication das Konto '+GAST+' mit dem Passwort '+c+' an und tippe dann nochmal auf „Code festlegen“.',
+      'auth/email-already-in-use':'Das Konto '+GAST+' gibt es schon mit einem anderen Passwort. Lösche es in Firebase unter Authentication und versuche es nochmal.'}[x.code]||'Das hat nicht geklappt: '+x.message,'OK',false)}
+  }
   if(d.logout&&await ask('Von der Bar abmelden? Dieses Gerät bekommt dann keine Mitteilungen über Bestellungen mehr.','Abmelden')) api.logout().catch(fail);
   if(d.delrecipe&&await ask('Rezept „'+d.delrecipe+'“ endgültig löschen?'+(photos[d.delrecipe]?' Das Foto wird mitgelöscht.':''),'Löschen')){
     const n=d.delrecipe;
@@ -806,5 +880,5 @@ const slowStart=setTimeout(lost,15000);
 addEventListener('online',()=>{if(!api) location.reload()});
 try{api=firebaseConfig?await cloud():local()}catch(e){console.log(e); lost()}
 clearTimeout(slowStart);
-if(api){if(!bar) enablePush(); render()}
+if(api) render();
 </script></body></html>

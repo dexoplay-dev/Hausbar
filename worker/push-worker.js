@@ -54,8 +54,8 @@ async function addBar(env, {sub, token}) {
 }
 
 // Neue Bestellung: einmal an alle Bar-Geräte. Das Gerät des Gastes merken für „fertig“.
-async function newOrder(env, origin, {id, sub}) {
-  const o = await order(id);
+async function newOrder(env, origin, {id, sub, token}) {
+  const o = await order(id, token);
   if (!o || o.done) return json({error: 'Keine offene Bestellung'}, 404);
   sub = cleanSub(sub);
   const key = 'order:' + id, old = await env.PUSH.get(key, 'json');
@@ -72,8 +72,8 @@ async function newOrder(env, origin, {id, sub}) {
 }
 
 // Bestellung fertig: an das Gerät des Gastes
-async function orderDone(env, origin, {id}) {
-  const o = await order(id);
+async function orderDone(env, origin, {id, token}) {
+  const o = await order(id, token);
   if (!o?.done) return json({error: 'Bestellung ist nicht fertig'}, 404);
   const key = 'order:' + id, sub = (await env.PUSH.get(key, 'json'))?.sub;
   if (!sub) return json({sent: 0});
@@ -91,10 +91,12 @@ function cleanSub(s) {
   } catch { return null; }
 }
 
-async function order(id) {
+// Liest mit dem Login des Absenders. Ohne gültigen Party-Code lehnt Firestore ab
+async function order(id, token) {
   if (!/^[\w-]{1,100}$/.test(id || '')) return null;
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/orders/${id}`);
-  if (r.status === 404) return null;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/orders/${id}`,
+    typeof token === 'string' && /^[\w.-]+$/.test(token) ? {headers: {Authorization: 'Bearer ' + token}} : {});
+  if ([401, 403, 404].includes(r.status)) return null;
   if (!r.ok) throw new Error('Firestore: ' + r.status);
   const {fields: f, createTime} = await r.json();
   return {drink: f.drink.stringValue, name: f.name.stringValue, done: f.done.booleanValue, created: Date.parse(createTime)};

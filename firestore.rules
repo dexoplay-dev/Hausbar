@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // DEINE@MAIL.de durch die E-Mail des Bar-Kontos ersetzen
+    function bar() { return request.auth != null && request.auth.token.email == 'DEINE@MAIL.de'; }
+    // Gäste melden sich mit dem Party-Code an (gemeinsames Konto, legt die Bar-App an)
+    function dabei() { return bar() || (request.auth != null && request.auth.token.email == 'gast@example.com'); }
+
+    match /config/zugang { allow read, write: if bar(); }
+    match /menu/main { allow read: if dabei(); allow write: if bar(); }
+    match /photos/{id} {
+      allow read: if dabei();
+      allow write: if bar();
+      allow create: if dabei() && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 300000
+        && request.resource.data.data.matches('data:image/jpeg;base64,.*');
+    }
+    match /favorites/{id} {
+      allow read, delete: if dabei();
+      allow create, update: if dabei() && request.resource.data.keys().hasOnly(['name','drink'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.drink is string && request.resource.data.drink.size() <= 60;
+    }
+    match /orders/{id} {
+      allow read: if dabei();
+      allow delete: if bar();
+      allow update: if bar() || (dabei() && resource.data.done == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating'])
+        && request.resource.data.rating in [1, 2, 3]);
+      allow create: if bar() || (dabei() && request.resource.data.keys().hasOnly(['drink','name','done','t'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.drink is string && request.resource.data.drink.size() <= 60
+        && request.resource.data.t == request.time
+        && request.resource.data.done == false);
+    }
+  }
+}
