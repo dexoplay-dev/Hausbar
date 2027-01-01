@@ -13,7 +13,7 @@ Technisch ist er das Passwort eines gemeinsamen Gäste-Kontos (`gast@example.com
 ## Danach
 - **Neuer Code**, z. B. nach einer Party: Bar-App → QR-Code → „Code ändern“. Alte QR-Codes gelten dann nicht mehr,
   schon angemeldete Handys spätestens nach etwa einer Stunde.
-- **iPhone-App vom Home-Bildschirm**: Dort muss der Code einmal eingetippt werden, iOS trennt sie von Safari.
+- **iPhone-App vom Home-Bildschirm**: Dort einmal „QR-Code scannen“ antippen oder den Code eintippen, iOS trennt sie von Safari.
 - **Grenze**: Wer den Code hat, kann ihn weitergeben und mit Fachwissen auch das Passwort des Gäste-Kontos ändern.
   Dann in Firebase unter Authentication das Konto `gast@example.com` löschen, die Registrierung kurz
   einschalten und in der Bar-App den Code neu festlegen.
