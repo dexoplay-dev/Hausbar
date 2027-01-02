@@ -102,8 +102,8 @@ async function order(id, token) {
   return {drink: f.drink.stringValue, name: f.name.stringValue, done: f.done.booleanValue, created: Date.parse(createTime)};
 }
 
-// Bar-Login prüfen: Nur die Bar darf laut Firestore-Regeln Bestellungen löschen.
-// Gelöscht wird dabei nichts, das Dokument gibt es nicht. Firestore prüft auch den Token selbst.
+// Bar-Login prüfen: Nur die Bar darf laut Firestore-Regeln beliebige Bestellungen löschen.
+// Gäste dürfen nur vorhandene offene Bestellungen löschen, diese hier gibt es nicht. Gelöscht wird also nichts. Firestore prüft auch den Token selbst.
 async function isBar(token) {
   if (typeof token !== 'string' || !/^[\w.-]+$/.test(token)) return false;
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/orders/push-login-probe`,

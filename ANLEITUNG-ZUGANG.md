@@ -11,6 +11,9 @@ Technisch ist er das Passwort eines gemeinsamen Gäste-Kontos (`gast@example.com
    Erst nach Schritt 2, sonst kann die Bar-App das Gäste-Konto nicht anlegen.
 
 ## Danach
+- **Stornieren**: Gäste können offene Bestellungen stornieren, sobald die Regeln aus `firestore.rules` mit der Zeile
+  „Gäste dürfen stornieren“ veröffentlicht sind. Da sich alle Gäste ein Konto teilen, prüft Firebase nicht,
+  wem die Bestellung gehört; die App zeigt den Knopf nur bei eigenen.
 - **Neuer Code**, z. B. nach einer Party: Bar-App → QR-Code → „Code ändern“. Alte QR-Codes gelten dann nicht mehr,
   schon angemeldete Handys spätestens nach etwa einer Stunde.
 - **iPhone-App vom Home-Bildschirm**: Dort einmal „QR-Code scannen“ antippen oder den Code eintippen, iOS trennt sie von Safari.

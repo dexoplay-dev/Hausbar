@@ -10,6 +10,7 @@
 <link id="ti" rel="apple-touch-icon" href="icon-192.png">
 <script>if(location.hash==='#bar'){mf.href='manifest-bar.webmanifest';ti.href='icon-bar-192.png';document.title='Hausbar Bar';document.querySelector('[name=apple-mobile-web-app-title]').content='Hausbar Bar'}</script>
 <style>
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format('woff2');font-display:swap}
 :root{color-scheme:light}
 body{font:17px system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
 h1{margin:.2em 0 .5em;font-size:28px}
@@ -20,9 +21,16 @@ button{cursor:pointer}
 .g{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .c{background:#fff;border-radius:16px;padding:16px;margin-bottom:10px}
 .g .c{margin:0;display:flex;flex-direction:column}
-.g .c ul{flex:1}
+.g .c ul,.zutaten{flex:1}
+.zutaten{margin:6px 0 10px;line-height:1.5}
+.zutaten span{white-space:nowrap}
+:root:not([data-style]) :is(h1,h2){font-family:Caprasimo,Georgia,serif;font-weight:400}
+:root:not([data-style]) .c h2{font-size:22px;line-height:1.15}
+h2.gross{margin:.6em 0 .4em;font-size:26px}
+::placeholder{color:#6b6359;opacity:1}
+[data-style] ::placeholder{color:var(--fg);opacity:.72}
 .c[hidden],li[hidden]{display:none}
-.c h3{margin:0 0 6px;font-size:20px}
+.c :is(h2,h3){margin:0 0 6px;font-size:20px}
 .my{margin:0;align-self:flex-start;background:#e3f0e4;color:#1d5427;border-radius:8px;padding:3px 10px;font-size:14px}
 .my:empty{display:none}
 ul{padding-left:18px;line-height:1.5}
@@ -34,8 +42,45 @@ nav button{border-radius:23px}
 .tabs button{flex:1;border:0;border-radius:12px;font-weight:600}
 .tabs .on{background:#fbe3d3}
 .guest{padding-bottom:90px}
+/* Gäste: erst die eigene Bestellung, dann Suche, dann Drinks */
+.zeile{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.zeile label{flex:none;width:52px;font-size:15px}
+.zeile input{flex:1;min-width:0}
+.zeile button{flex:none;display:flex;align-items:center;gap:6px;padding:10px 14px}
+.wisch{flex-wrap:nowrap;overflow-x:auto;margin:8px -16px;padding:2px 16px;scrollbar-width:none;overscroll-behavior-x:contain}
+.wisch::-webkit-scrollbar{display:none}
+.wisch button{flex:none}
+.guest .seg{margin:8px 0}
+.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:4px 0 12px;padding:12px;border:1px solid #cfc6b8;border-radius:14px}
+.panel[hidden]{display:none}
+.panel .mystyle{justify-content:space-between;margin:0;font-size:15px}
+.panel .mystyle select{width:190px}
+[data-style] .panel{border-color:var(--line)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stand{display:grid;gap:8px;margin:0 0 14px}
+.stand .c{margin:0;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.stand p{margin:0;flex:1 1 150px;overflow-wrap:anywhere}
+.stand .rate{flex:1 1 100%}
+.stand .f{margin:0}
+.stand .fertig{background:#e3f0e4;color:#1d5427;border:2px solid #1d5427;font-size:19px}
+.stand .fertig button{background:#1d5427;color:#fff;border-color:#1d5427;font-weight:600}
+[data-style] .stand .fertig{background:var(--soft);color:var(--fg);border:2px solid var(--acc)}
+[data-style] .stand .fertig button{background:var(--acc);color:var(--on);border-color:var(--acc)}
+[data-style] .stand .c::after{content:none}
+.zu{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent}
+.leer{text-align:center;padding:28px 16px}
+.leer nav{justify-content:center}
+.unten{display:flex;gap:10px;margin-top:4px}
+.unten .f{flex:1;width:auto;margin:0}
+.unten .foto{flex:none;width:46px;padding:0;display:grid;place-items:center}
 @media(min-width:800px){
-.guest{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start;padding-bottom:0}
+.guest{display:grid;grid-template-columns:260px 1fr;grid-template-rows:52px auto 1fr;column-gap:24px;align-items:start;padding-bottom:0}
+.guest>h1{grid-area:1/1}.guest>aside{grid-area:2/1/4/2}.guest>.stand{grid-area:1/2/3/3}.guest>main{grid-area:3/2;min-width:0}
+.guest .panel[hidden]{display:grid}.guest [data-panel]{display:none}
+.guest .panel{padding:0;border:0;margin:10px 0}
+.guest .wisch{flex-wrap:wrap;margin:8px 0;padding:0}
+.guest .panel .mystyle{display:grid;gap:3px}
+.guest .panel .mystyle select{width:100%}
 .guest aside{position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:0 2px 24px}
 .tabs{position:static;flex-direction:column;border:0;padding:0;background:none}
 }
@@ -53,9 +98,9 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style] .c{border:1px solid var(--line)}
 [data-style] .p{background:var(--acc);color:var(--on);border-color:var(--acc)}
 [data-style] .tabs .on,[data-style] .my{background:var(--soft);color:var(--fg)}
-[data-style="tanne"] h1,[data-style="tanne"] h3{color:#14532d;font-family:Georgia,serif}
-[data-style="nacht"] h1,[data-style="nacht"] h3{color:#e8c466;font-family:Georgia,serif}
-[data-style="zucker"] h1,[data-style="zucker"] h3{color:#c0101c}
+[data-style="tanne"] h1,[data-style="tanne"] :is(h3,.c h2){color:#14532d;font-family:Georgia,serif}
+[data-style="nacht"] h1,[data-style="nacht"] :is(h3,.c h2){color:#e8c466;font-family:Georgia,serif}
+[data-style="zucker"] h1,[data-style="zucker"] :is(h3,.c h2){color:#c0101c}
 [data-style="tanne"] h1::after{content:" 🎄"}
 [data-style="nacht"] h1::after{content:" ✨"}
 [data-style="zucker"] h1::after{content:" 🎅"}
@@ -74,21 +119,21 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#snow i{animation:none;top:var(--y)}}
 [data-style] .g .c{position:relative}
-[data-style] .g .c h3{padding-right:52px}
+[data-style] .g .c :is(h2,h3){padding-right:52px}
 [data-style] .g .c::after{content:"";position:absolute;top:10px;right:10px;width:48px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath fill='%23166534' d='M24 24C18 12 8 10 2 12c5 3 3 7 7 8-3 3-2 7-4 10 8 2 16-1 19-6zM24 24c6-12 16-14 22-12-5 3-3 7-7 8 3 3 2 7 4 10-8 2-16-1-19-6z'/%3E%3Cg fill='%23c0101c'%3E%3Ccircle cx='20' cy='24' r='5'/%3E%3Ccircle cx='29' cy='23' r='5'/%3E%3Ccircle cx='25' cy='31' r='5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 [data-style="tanne"]{--flake:#8fae93}
 [data-style="nacht"]{--flake:#fff8}
 [data-style="zucker"]{--flake:#e58b93}
 @media(min-width:800px){#deco svg{max-height:150px}[data-style] body:has(.tabs) #foot{margin-bottom:0}}
-.mystyle{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
-.mystyle select{min-height:44px;padding:6px 10px;font-size:16px}
+.mystyle{display:flex;justify-content:flex-end;white-space:nowrap;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
+.mystyle select{min-width:0;flex:0 1 auto;min-height:44px;padding:6px 10px;font-size:16px}
 .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
 .nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.head h3{margin:0}
-[data-style] .g .c .head h3{padding-right:0}
+.head h2{margin:0}
+[data-style] .g .c .head h2{padding-right:0}
 [data-style] .head{padding-right:52px}
-.addphoto{flex-shrink:0;width:34px;height:34px;min-height:0;padding:0;font-size:15px;border-radius:17px}
+.heart{flex:none;width:44px;height:44px;min-height:0;margin-left:auto;padding:0;display:grid;place-items:center;border-radius:22px}
 /* Foto-Bearbeitung, am Handy bildschirmfüllend */
 #crop{padding:0;border:0;background:#17120f;color:#fff;overflow:hidden;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0}
 #crop[open]{display:flex;flex-direction:column}
@@ -120,8 +165,9 @@ dialog p:focus{outline:none}
 .total:empty{display:none}
 .fav{margin:0 0 6px;font-size:15px;font-weight:600}
 .fav:empty{display:none}
-.heart{font-size:20px;line-height:1}
+.heart svg{width:25px;height:25px}
 .heart.on{color:#c0101c}
+.heart.on svg{fill:currentColor}
 #toast{position:fixed;z-index:20;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#1f1b16;color:#fff;border-radius:14px;padding:16px;font-weight:600;box-shadow:0 8px 30px #0006}
 .ratings details{border-top:1px solid #8884;border-bottom:1px solid #8884;margin:4px 0 10px}
 .ratings summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
@@ -132,19 +178,23 @@ dialog p:focus{outline:none}
 .who{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;overflow-wrap:anywhere}
 .who .mine{font-weight:600}
 :root[data-style="speakeasy"]{color-scheme:dark;--bg:#12100e;--fg:#efe6d2;--card:#1d1a16;--line:#c9a75a;--acc:#c9a75a;--on:#171309;--soft:#3a3122}
-[data-style="speakeasy"] h1,[data-style="speakeasy"] h3{color:#c9a75a;font-family:Georgia,serif;letter-spacing:.02em}
+[data-style="speakeasy"] h1,[data-style="speakeasy"] :is(h3,.c h2){color:#c9a75a;font-family:Georgia,serif;letter-spacing:.02em}
 [data-style="speakeasy"] :is(.c,.c .p){border-radius:4px}
 [data-style="speakeasy"] .g .c::after{content:none}
-[data-style="speakeasy"] .g .c h3,[data-style="speakeasy"] .head{padding-right:0}
+[data-style="speakeasy"] .g .c :is(h2,h3),[data-style="speakeasy"] .head{padding-right:0}
 [data-style="speakeasy"] .heart.on{color:#ff5a64}
 .shop{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:start}
 .shop label{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid #8883;cursor:pointer}
 .shop input{width:24px;height:24px;flex:none;margin:0}
 .shop input:checked+span{text-decoration:line-through;opacity:.55}
-.sold{margin:0 0 10px;background:#b3121f;color:#fff;border-radius:10px;padding:10px;text-align:center;font-weight:800;font-size:22px;letter-spacing:.12em}
-.sold small{display:block;font-size:14px;font-weight:500;letter-spacing:0}
-.soldout .photo,.soldout ul{opacity:.45}
-[data-order]:disabled{opacity:.5;cursor:default}
+.sold{margin:0 0 6px;align-self:flex-start;border:1px solid #cfc6b8;border-radius:8px;padding:3px 10px;font-size:15px}
+[data-style] .sold{border-color:var(--line)}
+.soldout .photo{opacity:.45}
+.soldout .zutaten{opacity:.75}
+[data-order]:disabled{background:transparent;color:inherit;border:1px dashed #8a8073;font-weight:400;cursor:default}
+#dlg label{display:block;margin:0 0 16px;font-size:15px}
+#dlg label[hidden]{display:none}
+#dlg input{width:100%;margin-top:6px}
 /* Untertabs: abgesetzte Leiste, deutlich anders als die Reiter darüber */
 .subbar{margin:10px 0 16px;padding-top:14px;border-top:2px solid #8886}
 .subbar nav.sub{display:flex;flex-wrap:nowrap;gap:4px;margin:0;padding:4px;border-radius:14px;background:#8882;max-width:520px}
@@ -164,7 +214,7 @@ dialog p:focus{outline:none}
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
 <input id="file" type="file" accept="image/*" hidden>
-<dialog id="dlg"><p></p><form method="dialog"><button value="no" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
+<dialog id="dlg"><p></p><label id="wer" hidden>Dein Name<input id="wername" form="dlgform" maxlength="30" autocomplete="given-name" enterkeyhint="done"></label><form method="dialog" id="dlgform"><button type="button" id="no">Abbrechen</button><button class="p" value="ok" id="ok">OK</button></form></dialog>
 <script type="module">
 // ===== HIER EINTRAGEN (leer = Testmodus auf einem Gerät) =====
 const firebaseConfig = {
@@ -178,11 +228,16 @@ const firebaseConfig = {
 // Adresse des Cloudflare Workers (siehe worker/README.md), leer = Mitteilungen nur bei geöffneter App
 const PUSH_URL = "https://hausbar-push.hausbar.workers.dev";
 // =============================================================
-const BASE=[{"n": "Lady Killer", "k": "Cocktail", "z": ["3 cl Gin", "1,5 cl Cointreau", "1,5 cl Apricot Brandy", "6 cl Maracujasaft", "6 cl Ananassaft"]}, {"n": "Big Ben", "k": "Cocktail", "z": ["5 cl Gin", "2 cl Zitronensaft", "4 cl Orangensaft", "1 cl Grenadine", "Bitter Lemon"]}, {"n": "Silver Moon", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Apricot Brandy", "6 cl Orangensaft"]}, {"n": "Mediteranée", "k": "Cocktail", "z": ["2 cl Gin", "2 cl Blue Curaçao", "Bitter Lemon"]}, {"n": "Coco Sunrise", "k": "Cocktail", "z": ["6 cl Malibu", "1 cl Grenadine", "10 cl Orangensaft"]}, {"n": "My Way", "k": "Cocktail", "z": ["3 cl Tequila", "2 cl Cointreau", "1 cl Zitronensaft", "1 Spritzer Blue Curaçao", "Bitter Lemon"]}, {"n": "Pina Colada", "k": "Cocktail", "z": ["4 cl brauner Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Pineapple Fizz", "k": "Cocktail", "z": ["5 cl weißer Rum", "3 cl Zitronensaft", "2 cl Zuckersirup", "6 cl Ananassaft", "Granini Zitrone"]}, {"n": "Mer du Sud", "k": "Cocktail", "z": ["4 cl Cointreau", "1 cl Blue Curaçao", "4 cl Ananassaft", "Ginger Ale"]}, {"n": "Bahia", "k": "Cocktail", "z": ["6 cl weißer Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Fire on Ice", "k": "Cocktail", "z": ["3 cl Cointreau", "2 cl brauner Rum", "2 cl Zitronensaft", "8 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Swimming Pool", "k": "Cocktail", "z": ["3 cl Vodka", "3 cl Blue Curaçao", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Mango Cooler", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Cointreau", "4 cl Orangensaft", "2 cl Zitronensaft", "4 cl Mangosaft", "Granini Orange"]}, {"n": "Coco Colada Spritz", "k": "Cocktail", "z": ["4 cl Bacardi Coconut", "50/50 Ananassaft & Wasser"]}, {"n": "Cocokiss", "k": "Cocktail", "z": ["4 cl Malibu", "2 cl weißer Rum", "1 cl Maracujasirup", "6 cl Orangensaft", "6 cl Ananassaft"]}, {"n": "Südsee", "k": "Cocktail", "z": ["4 cl Triple Sec Curaçao", "1 cl Blue Curaçao", "4 cl Ananassaft", "10 cl Ginger Ale"]}, {"n": "Tequila Sunrise", "k": "Cocktail", "z": ["6 cl Tequila", "10 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Planter's Punch", "k": "Cocktail", "z": ["1–2 cl Grenadine", "1 cl Zitronensaft", "3 cl Grapefruitsaft", "3 cl Orangensaft", "3 cl Ananassaft", "3 cl brauner Rum", "3 cl weißer Rum"]}, {"n": "Golden Gate Sling", "k": "Cocktail", "z": ["3 cl weißer Rum", "3 cl Cointreau", "3 cl Zitronensaft", "2 cl Grenadine", "Granini Orange"]}, {"n": "Springtime Cooler 1985", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Blue Curaçao", "6 cl Orangensaft", "3 cl Zitronensaft", "1 cl Zuckersirup"]}, {"n": "Turn off the Lights", "k": "Cocktail", "z": ["2 cl brauner Rum", "2 cl Vodka", "2 cl Tequila", "1 cl Triple Sec Curaçao", "10 cl Orangensaft", "Einige Tropfen Grenadine"]}, {"n": "Long Island Ice Tea", "k": "Cocktail", "z": ["2 cl Vodka", "2 cl Tequila", "2 cl Bacardi", "2 cl Gin", "3 cl Zitronensaft", "2 cl Zuckersirup", "Cola"]}, {"n": "Barbados Sunrise", "k": "Cocktail", "z": ["6 cl brauner Rum", "3 cl Limettensaft", "6 cl Orangensaft", "5 cl Maracujanektar", "obenauf: 2 cl Grenadine"]}, {"n": "Bahama Mama", "k": "Cocktail", "z": ["3 cl brauner Rum", "3 cl weißer Rum", "6 cl Orangensaft", "2 cl Kokossirup", "2 cl Zitronensaft", "1 cl Grenadine"]}, {"n": "Sunset in Bora Bora", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Red Orange", "1 BL Grenadine", "6 cl Maracujanektar", "7 cl Orangensaft"]}, {"n": "Green Wonder", "k": "Cocktail", "z": ["3 cl Apricot Brandy", "2 cl Blue Curaçao", "2 cl Limettensaft", "6 cl Orangensaft", "6 cl Maracujasaft"]}, {"n": "Sunset in Maui", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Triple Sec", "1 BL Grenadine", "6 cl Maracujasaft", "7 cl Orangensaft"]}, {"n": "Californian", "k": "Mocktail", "z": ["2 cl Mangosirup", "2 cl Limettensirup", "8 cl Grapefruitsaft", "8 cl Orangensaft"]}, {"n": "Pussy Foot", "k": "Mocktail", "z": ["2 cl Grenadine", "6 cl Ananassaft", "6 cl Orangensaft", "6 cl Grapefruitsaft"]}, {"n": "Fruit Punch", "k": "Mocktail", "z": ["2 cl Grenadine", "4 cl Maracujasaft", "4 cl Ananassaft", "4 cl Orangensaft", "4 cl Grapefruitsaft"]}, {"n": "Virgin Colada", "k": "Mocktail", "z": ["2 cl Kokossirup", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Blaue Nuss", "k": "Mocktail", "z": ["1 cl Blue Curaçao (alkoholfrei!)", "2 cl Kokossirup", "2 cl Zitronensaft", "12 cl Ananassaft"]}, {"n": "Trinidad", "k": "Mocktail", "z": ["1 cl Grenadine", "8 cl Ananassaft", "8 cl Orangensaft", "4 cl Kokossirup"]}, {"n": "Florida", "k": "Mocktail", "z": ["2 cl Grenadine", "2 cl Zitronensaft", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Virgin Swimming Pool", "k": "Mocktail", "z": ["2 cl Kokossirup", "2 cl Blue Curaçao (alkoholfrei!)", "14 cl Ananassaft"]}, {"n": "Softie", "k": "Mocktail", "z": ["4 cl Zitronensaft", "4 cl Orangensaft", "4 cl Maracujasirup", "Granini Limette-Zitrone oder Granini Orange"]}, {"n": "Blue Boat", "k": "Mocktail", "z": ["4 cl Blue Curaçao (alkoholfrei!)", "2 cl Zitronensaft", "4 cl Orangensaft", "Granini Limette-Zitrone"]}, {"n": "Florida Sun", "k": "Mocktail", "z": ["2 cl Zitronensaft", "5 cl Orangensaft", "5 cl Ananassaft", "5 cl Grapefruitsaft", "2 cl Maracujasirup"]}, {"n": "Mango Lady", "k": "Mocktail", "z": ["2 cl Mangosirup", "8 cl Orangensaft", "Bitter Lemon"]}, {"n": "Snake River", "k": "Mocktail", "z": ["2 cl Maracujasirup", "6 cl Grapefruitsaft", "Bitter Lemon"]}];
+const BASE=[{"n": "Lady Killer", "k": "Cocktail", "z": ["3 cl Gin", "1,5 cl Cointreau", "1,5 cl Apricot Brandy", "6 cl Maracujasaft", "6 cl Ananassaft"]}, {"n": "Big Ben", "k": "Cocktail", "z": ["5 cl Gin", "2 cl Zitronensaft", "4 cl Orangensaft", "1 cl Grenadine", "Bitter Lemon"]}, {"n": "Silver Moon", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Apricot Brandy", "6 cl Orangensaft"]}, {"n": "Méditerranée", "k": "Cocktail", "z": ["2 cl Gin", "2 cl Blue Curaçao", "Bitter Lemon"]}, {"n": "Coco Sunrise", "k": "Cocktail", "z": ["6 cl Malibu", "1 cl Grenadine", "10 cl Orangensaft"]}, {"n": "My Way", "k": "Cocktail", "z": ["3 cl Tequila", "2 cl Cointreau", "1 cl Zitronensaft", "1 Spritzer Blue Curaçao", "Bitter Lemon"]}, {"n": "Pina Colada", "k": "Cocktail", "z": ["4 cl brauner Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Pineapple Fizz", "k": "Cocktail", "z": ["5 cl weißer Rum", "3 cl Zitronensaft", "2 cl Zuckersirup", "6 cl Ananassaft", "Granini Zitrone"]}, {"n": "Mer du Sud", "k": "Cocktail", "z": ["4 cl Cointreau", "1 cl Blue Curaçao", "4 cl Ananassaft", "Ginger Ale"]}, {"n": "Bahia", "k": "Cocktail", "z": ["6 cl weißer Rum", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Fire on Ice", "k": "Cocktail", "z": ["3 cl Cointreau", "2 cl brauner Rum", "2 cl Zitronensaft", "8 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Swimming Pool", "k": "Cocktail", "z": ["3 cl Vodka", "3 cl Blue Curaçao", "8 cl Ananassaft", "4 cl Kokossirup"]}, {"n": "Mango Cooler", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Cointreau", "4 cl Orangensaft", "2 cl Zitronensaft", "4 cl Mangosaft", "Granini Orange"]}, {"n": "Coco Colada Spritz", "k": "Cocktail", "z": ["4 cl Bacardi Coconut", "50/50 Ananassaft & Wasser"]}, {"n": "Cocokiss", "k": "Cocktail", "z": ["4 cl Malibu", "2 cl weißer Rum", "1 cl Maracujasirup", "6 cl Orangensaft", "6 cl Ananassaft"]}, {"n": "Südsee", "k": "Cocktail", "z": ["4 cl Triple Sec Curaçao", "1 cl Blue Curaçao", "4 cl Ananassaft", "10 cl Ginger Ale"]}, {"n": "Tequila Sunrise", "k": "Cocktail", "z": ["6 cl Tequila", "10 cl Orangensaft", "1 cl Grenadine"]}, {"n": "Planter's Punch", "k": "Cocktail", "z": ["1–2 cl Grenadine", "1 cl Zitronensaft", "3 cl Grapefruitsaft", "3 cl Orangensaft", "3 cl Ananassaft", "3 cl brauner Rum", "3 cl weißer Rum"]}, {"n": "Golden Gate Sling", "k": "Cocktail", "z": ["3 cl weißer Rum", "3 cl Cointreau", "3 cl Zitronensaft", "2 cl Grenadine", "Granini Orange"]}, {"n": "Springtime Cooler 1985", "k": "Cocktail", "z": ["4 cl Vodka", "2 cl Blue Curaçao", "6 cl Orangensaft", "3 cl Zitronensaft", "1 cl Zuckersirup"]}, {"n": "Turn off the Lights", "k": "Cocktail", "z": ["2 cl brauner Rum", "2 cl Vodka", "2 cl Tequila", "1 cl Triple Sec Curaçao", "10 cl Orangensaft", "Einige Tropfen Grenadine"]}, {"n": "Long Island Ice Tea", "k": "Cocktail", "z": ["2 cl Vodka", "2 cl Tequila", "2 cl Bacardi", "2 cl Gin", "3 cl Zitronensaft", "2 cl Zuckersirup", "Cola"]}, {"n": "Barbados Sunrise", "k": "Cocktail", "z": ["6 cl brauner Rum", "3 cl Limettensaft", "6 cl Orangensaft", "5 cl Maracujanektar", "obenauf: 2 cl Grenadine"]}, {"n": "Bahama Mama", "k": "Cocktail", "z": ["3 cl brauner Rum", "3 cl weißer Rum", "6 cl Orangensaft", "2 cl Kokossirup", "2 cl Zitronensaft", "1 cl Grenadine"]}, {"n": "Sunset in Bora Bora", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Red Orange", "1 BL Grenadine", "6 cl Maracujanektar", "7 cl Orangensaft"]}, {"n": "Green Wonder", "k": "Cocktail", "z": ["3 cl Apricot Brandy", "2 cl Blue Curaçao", "2 cl Limettensaft", "6 cl Orangensaft", "6 cl Maracujasaft"]}, {"n": "Sunset in Maui", "k": "Cocktail", "z": ["3 cl Gin", "3 cl Triple Sec", "1 BL Grenadine", "6 cl Maracujasaft", "7 cl Orangensaft"]}, {"n": "Californian", "k": "Mocktail", "z": ["2 cl Mangosirup", "2 cl Limettensirup", "8 cl Grapefruitsaft", "8 cl Orangensaft"]}, {"n": "Pussy Foot", "k": "Mocktail", "z": ["2 cl Grenadine", "6 cl Ananassaft", "6 cl Orangensaft", "6 cl Grapefruitsaft"]}, {"n": "Fruit Punch", "k": "Mocktail", "z": ["2 cl Grenadine", "4 cl Maracujasaft", "4 cl Ananassaft", "4 cl Orangensaft", "4 cl Grapefruitsaft"]}, {"n": "Virgin Colada", "k": "Mocktail", "z": ["2 cl Kokossirup", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Blaue Nuss", "k": "Mocktail", "z": ["1 cl Blue Curaçao (alkoholfrei!)", "2 cl Kokossirup", "2 cl Zitronensaft", "12 cl Ananassaft"]}, {"n": "Trinidad", "k": "Mocktail", "z": ["1 cl Grenadine", "8 cl Ananassaft", "8 cl Orangensaft", "4 cl Kokossirup"]}, {"n": "Florida", "k": "Mocktail", "z": ["2 cl Grenadine", "2 cl Zitronensaft", "8 cl Ananassaft", "8 cl Orangensaft"]}, {"n": "Virgin Swimming Pool", "k": "Mocktail", "z": ["2 cl Kokossirup", "2 cl Blue Curaçao (alkoholfrei!)", "14 cl Ananassaft"]}, {"n": "Softie", "k": "Mocktail", "z": ["4 cl Zitronensaft", "4 cl Orangensaft", "4 cl Maracujasirup", "Granini Limette-Zitrone oder Granini Orange"]}, {"n": "Blue Boat", "k": "Mocktail", "z": ["4 cl Blue Curaçao (alkoholfrei!)", "2 cl Zitronensaft", "4 cl Orangensaft", "Granini Limette-Zitrone"]}, {"n": "Florida Sun", "k": "Mocktail", "z": ["2 cl Zitronensaft", "5 cl Orangensaft", "5 cl Ananassaft", "5 cl Grapefruitsaft", "2 cl Maracujasirup"]}, {"n": "Mango Lady", "k": "Mocktail", "z": ["2 cl Mangosirup", "8 cl Orangensaft", "Bitter Lemon"]}, {"n": "Snake River", "k": "Mocktail", "z": ["2 cl Maracujasirup", "6 cl Grapefruitsaft", "Bitter Lemon"]}];
 const app=document.getElementById('app'), bar=/\/bar(\.html)?$/.test(location.pathname)||location.hash==='#bar';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let favs={}, photos={}, photoFor=null, menu={off:[],own:[]}, orders=[], tab='orders', filter='Cocktail', kind='Cocktail', logged=false, api;
 let mine=JSON.parse(localStorage.getItem('mine')||'[]');
+// Umbenannte Rezepte: alte Bestellungen, Fotos und Lieblinge laufen unter dem neuen Namen weiter
+const RENAMED={'Mediteranée':'Méditerranée'}, neu=n=>RENAMED[n]||n;
+const newMenu=m=>{const x={off:[],own:[],...m}; x.off=[...new Set(x.off.map(neu))];
+  if(x.edits) x.edits=Object.fromEntries(Object.entries(x.edits).map(([k,v])=>[neu(k),v])); return x};
+mine.forEach(m=>m.drink=neu(m.drink));
 const all=()=>[...BASE,...menu.own].map(r=>menu.edits?.[r.n]?{...r,...menu.edits[r.n]}:r);
 
 // Was schon vom Server geladen ist. Vorher darf nichts gespeichert werden, sonst überschreibt eine leere Karte die echte
@@ -209,11 +264,11 @@ async function cloud(){
     if(!first&&!fresh&&s.docChanges&&!s.docChanges().length) return;
     first=false; cb(s); render()},err)};
   const listen=()=>[
-    sync(mref,'menu',s=>{menu={off:[],own:[],...s.data()}}),
+    sync(mref,'menu',s=>{menu=newMenu(s.data())}),
     // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
-    sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{photos[decodeURIComponent(d.id)]=d.data().data}catch(e){}})}),
+    sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{const k=decodeURIComponent(d.id); if(!RENAMED[k]||!photos[RENAMED[k]]) photos[neu(k)]=d.data().data}catch(e){}})}),
     // Fehler hier still lassen, falls die Regel noch fehlt
-    sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>favs[d.id]=d.data())},e=>{got.favs=true;console.log(e.message);render()}),
+    sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>{const f=d.data(); favs[d.id]={...f,drink:neu(f.drink)}})},e=>{got.favs=true;console.log(e.message);render()}),
     sync(F.collection(db,'orders'),'orders',s=>{
       const n=s.docs.map(order).sort((x,y)=>x.t-y.t);
       if(s.size||!s.metadata.fromCache) ding(n); // leerer Zwischenspeicher zählt nicht als erster Stand
@@ -221,7 +276,7 @@ async function cloud(){
     ...(bar?[F.onSnapshot(cref,{includeMetadataChanges:true},s=>{access={error:'',code:null,...s.data(),loaded:s.exists()||!s.metadata.fromCache};render()},e=>{access={code:null,error:e.code};render()})]:[])
   ];
   // Neue Bestellungen tragen die Uhrzeit des Servers, ältere eine Zahl vom Gäste-Handy
-  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); return o};
+  const order=d=>{const o={id:d.id,...d.data({serverTimestamps:'estimate'})}; o.t=o.t?.toMillis?.()??(Number(o.t)||0); o.drink=neu(o.drink); return o};
   const cref=F.doc(db,'config','zugang'), pref=n=>F.doc(db,'photos',encodeURIComponent(n));
   const watch=id=>{if(!seen[id])seen[id]=F.onSnapshot(F.doc(db,'orders',id),s=>{
     const i=mine.findIndex(o=>o.id===id); if(i>=0&&s.exists()){ready(mine[i],s.data().done);mine[i].done=s.data().done;mine[i].rating=s.data().rating;render()}
@@ -259,7 +314,8 @@ async function cloud(){
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
     fav:(id,v)=>(v?F.setDoc(F.doc(db,'favorites',id),v):F.deleteDoc(F.doc(db,'favorites',id))).catch(fail),
-    photo:(n,data)=>(data?F.setDoc(pref(n),{data}):F.deleteDoc(pref(n))).catch(fail),
+    photo:(n,data)=>(data?F.setDoc(pref(n),{data}):Promise.all([n,...Object.keys(RENAMED).filter(k=>RENAMED[k]===n)].map(k=>F.deleteDoc(pref(k))))).catch(fail),
+    cancel:id=>F.deleteDoc(F.doc(db,'orders',id)),
     save:()=>got.menu?F.setDoc(mref,menu).catch(fail):ask('Die Karte ist noch nicht geladen. Bitte gleich nochmal versuchen.','OK',false),
     restore:async d=>{
       await F.setDoc(mref,d.menu);
@@ -317,6 +373,7 @@ function local(){
     rate:(id,v)=>{orders.find(o=>o.id===id).rating=v;put();mine.find(m=>m.id===id).rating=v;render()},
     del:id=>{orders=orders.filter(o=>o.id!==id);put();render()},
     fav:(id,v)=>{v?favs[id]=v:delete favs[id];localStorage.setItem('favs',JSON.stringify(favs));render()},
+    cancel:async id=>{orders=orders.filter(o=>o.id!==id);put()},
     photo:(n,data)=>{data?photos[n]=data:delete photos[n];localStorage.setItem('photos',JSON.stringify(photos));render()},
     save:()=>{localStorage.setItem('menu',JSON.stringify(menu));render()},
     restore:async d=>{
@@ -327,19 +384,40 @@ function local(){
     }
   };
 }
-function ask(text,ok='OK',cancel=true){
-  const d=document.getElementById('dlg');
+// Fenster nacheinander zeigen, damit eine Fehlermeldung nie eine offene Frage beantwortet
+let dlgQueue=Promise.resolve();
+document.getElementById('no').onclick=()=>document.getElementById('dlg').close('no');
+const show=(text,ok,cancel,wer)=>dlgQueue=dlgQueue.then(()=>{
+  const d=document.getElementById('dlg'), n=document.getElementById('no'), i=document.getElementById('wername');
   d.querySelector('p').textContent=text; document.getElementById('ok').textContent=ok;
-  document.getElementById('no').hidden=!cancel; d.returnValue=''; d.showModal();
-  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ok'),{once:true}));
+  n.hidden=!cancel; n.textContent=cancel===true?'Abbrechen':cancel||'';
+  document.getElementById('wer').hidden=i.disabled=!wer; i.required=!!wer; i.value='';
+  i.oninput=()=>i.setCustomValidity(i.value.trim()?'':'Bitte gib deinen Namen ein.');
+  d.returnValue=''; d.showModal(); if(wer) i.focus();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ok'?(wer?clip(i.value):true):false),{once:true}));
+});
+// cancel: true = „Abbrechen“, false = ohne, Text = eigene Beschriftung
+const ask=(text,ok='OK',cancel=true)=>show(text,ok,cancel,false);
+// Name des Gastes. Fehlt er noch, wird er gleich im Fenster abgefragt
+async function guestName(text,ok,always){
+  const el=document.getElementById('name'), name=clip(el.value);
+  if(name) return !always||await ask(text,ok)?name:'';
+  const neu=await show(text,ok,true,true); if(!neu) return '';
+  localStorage.setItem('name',neu); const e=document.getElementById('name'); if(e) e.value=neu;
+  return neu;
 }
-function fail(e){alert('Das hat nicht geklappt: '+e.message)}
+const fail=e=>ask('Das hat nicht geklappt: '+e.message,'OK',false);
 let audio;
 addEventListener('click',()=>{audio||=new AudioContext(); audio.resume(); if(bar) navigator.wakeLock?.request('screen').catch(()=>{})});
 let loaded=false;
+const removed=new Set(); // von der Bar selbst gelöscht
 function ding(n){
   if(!bar) return;
   const neu=n.filter(o=>!o.done&&!orders.some(x=>x.id===o.id));
+  // Vom Gast storniert: Bescheid geben und ein laufendes „Fertig“ abbrechen
+  const weg=loaded?orders.filter(o=>!o.done&&!removed.has(o.id)&&!n.some(x=>x.id===o.id)):[];
+  weg.forEach(o=>{clearTimeout(pending.get(o.id)); pending.delete(o.id)});
+  if(weg.length) notify('❌ Storniert: '+weg.map(o=>o.drink+' für '+o.name).join(', '));
   if(loaded&&!restoring&&neu.length) notify('🍸 Neue Bestellung: '+neu.map(o=>o.drink+' für '+o.name).join(', '));
   loaded=true;
 }
@@ -349,7 +427,9 @@ const SL={...S,rum:'Rum',orange:'Cointreau / Triple Sec'};
 let spirit='', onlyMine=false;
 const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' '));
 const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
-const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}">${l}</button>`).join('')+'</nav>';
+const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}" aria-pressed="${v===cur}">${l}</button>`).join('')+'</nav>';
+const icon=p=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const HERZ=icon('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'), KAMERA=icon('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>'), REGLER=icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), KREUZ=icon('<path d="M6 6l12 12M18 6L6 18"/>');
 
 const STYLES={'':'Standard',tanne:'🎄 Tannengrün',nacht:'✨ Winternacht',zucker:'🎅 Zuckerstange',speakeasy:'🍸 Speakeasy 1920'};
 let decoFor=null;
@@ -390,14 +470,15 @@ function render(){
   const root=document.documentElement, own=bar?null:localStorage.getItem('style'), style=own??menu.style??'';
   STYLES[style]&&style?root.dataset.style=style:delete root.dataset.style;
   deco(root.dataset.style||'');
-  const a=document.activeElement, keep=a?.id&&{id:a.id};
+  const a=document.activeElement, keep=a&&app.contains(a)&&(a.id?'#'+CSS.escape(a.id):a.tagName.toLowerCase()+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''));
   const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]:not([data-sort])').forEach(e=>vals[e.id]=e.value);
-  const side=app.querySelector('aside')?.scrollTop||0;
+  const side=app.querySelector('aside')?.scrollTop||0, swipe=app.querySelector('.wisch')?.scrollLeft||0;
   app.innerHTML=bar?barView():guestView();
   const aside=app.querySelector('aside'); if(aside) aside.scrollTop=side;
+  const w=app.querySelector('.wisch'); if(w) w.scrollLeft=swipe;
   for(const id in vals){const e=document.getElementById(id); if(e)e.value=vals[id]}
-  if(keep) document.getElementById(keep.id)?.focus();
   search();
+  if(keep&&/[#[]/.test(keep)) app.querySelector(keep)?.focus({preventScroll:true});
   const q=document.getElementById('qr');
   if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,'')+(q.dataset.code?'#code='+encodeURIComponent(q.dataset.code):''),width:220,height:220})},
     ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
@@ -474,7 +555,7 @@ function search(){
       const fans=Object.values(favs).filter(f=>f.drink===drink).map(f=>f.name);
       e.querySelector('.fav').textContent=fans.length?`❤️ Lieblings${filter==='Mocktail'?'mocktail':'cocktail'} von ${fans.join(', ')}`:'';
       const h=e.querySelector('.heart'), isFav=!!me&&favs[favId(me)]?.drink===drink;
-      h.textContent=isFav?'♥':'♡'; h.classList.toggle('on',isFav);
+      h.classList.toggle('on',isFav);
       h.setAttribute('aria-label',(isFav?'Nicht mehr ':'Als ')+'Lieblingsdrink: '+drink); h.setAttribute('aria-pressed',isFav);
       showRatings(e.querySelector('.ratings'),drink,me);
       if(onlyMine&&!hits.length) hide=true;
@@ -482,6 +563,12 @@ function search(){
     e.hidden=hide;
   });
   app.querySelectorAll('.c').forEach(c=>{const l=c.querySelectorAll('li[data-s]'); if(l.length)c.hidden=[...l].every(e=>e.hidden)});
+  // Nichts gefunden: sagen, woran es liegt, und einen Ausweg anbieten
+  const none=document.getElementById('none'); if(!none) return;
+  none.hidden=!!app.querySelector('main [data-s]:not([hidden])')||(filter==='history'&&!orders.length);
+  if(none.hidden) return;
+  const other=filter==='Cocktail'?'Mocktail':'Cocktail', n=filter==='history'||!words.length?0:onCard(other).filter(r=>words.every(w=>(r.n+' '+r.z.join(' ')).toLowerCase().includes(w))&&(!onlyMine||own.some(o=>o.drink===r.n))).length;
+  none.innerHTML=`<p><b>${filter==='history'?'Nichts gefunden.':'Kein '+filter+' gefunden.'}</b></p><nav>${n?`<button class="p" data-filter="${other}">${n} ${other}${n>1?'s':''} ansehen</button>`:''}<button data-reset="1">${filter==='history'?'Suche löschen':'Alle '+filter+'s zeigen'}</button></nav>`;
 }
 app.addEventListener('input',e=>{if(e.target.id==='name')localStorage.setItem('name',clip(e.target.value));
   if(e.target.id==='q'||e.target.id==='name')search()});
@@ -763,7 +850,7 @@ function outView(){
   const list=shopList(all()), out=menu.out||[], hide=menu.outMode==='hide';
   const hit=all().filter(r=>!menu.off.includes(r.n)&&missing(r).length).map(r=>r.n).sort((a,b)=>a.localeCompare(b,'de'));
   return `<div class="c"><h3>Nicht mehr verfügbar</h3><p>Zutat antippen, wenn sie leer ist. Nochmal antippen, wenn sie wieder da ist.</p><nav>${list.map(p=>{const x=out.includes(p.toLowerCase());return `<button data-out="${esc(p)}" class="${x?'p':''}" aria-pressed="${x}">${x?'✕ ':''}${esc(p)}</button>`}).join('')}</nav>
-  <p><b>Betroffene Drinks für Gäste:</b></p><nav><button data-outmode="banner" class="${hide?'':'p'}" aria-pressed="${!hide}">🏷️ „Sold out“ anzeigen</button><button data-outmode="hide" class="${hide?'p':''}" aria-pressed="${hide}">🙈 Ausblenden</button></nav>
+  <p><b>Betroffene Drinks für Gäste:</b></p><nav><button data-outmode="banner" class="${hide?'':'p'}" aria-pressed="${!hide}">🏷️ Als „Ausverkauft“ zeigen</button><button data-outmode="hide" class="${hide?'p':''}" aria-pressed="${hide}">🙈 Ausblenden</button></nav>
   <p>${hit.length?`Betroffen (${hit.length}): ${hit.map(esc).join(', ')}`:'Zurzeit ist kein Drink betroffen.'}</p></div>`;
 }
 let subTab='out';
@@ -798,21 +885,38 @@ app.addEventListener('change',e=>{
   e.target.value==='auto'?localStorage.removeItem('style'):localStorage.setItem('style',e.target.value); render();
 });
 const sending=new Set(); // Drinks, deren Bestellung gerade unterwegs ist
+let panelOpen=false;
+// Drinks, die Gäste gerade sehen. Ausverkaufte stehen am Ende
+function onCard(k){
+  const l=sorted(all()).filter(r=>r.k===k&&!menu.off.includes(r.n)&&(k!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length));
+  return [...l.filter(r=>!missing(r).length),...l.filter(r=>missing(r).length)];
+}
 function guestView(){
   if(!authReady) return '<h1>🍹 Hausbar</h1><p>Lädt …</p>';
   if(!logged) return '<h1>🍹 Hausbar</h1><p>'+(codeMsg?'<b>'+esc(codeMsg)+'</b>':'Scanne den QR-Code an der Bar oder gib den Party-Code ein.')+'</p><button class="p f" data-scan="1">📷 QR-Code scannen</button><form id="door"><input id="code" class="f" aria-label="Party-Code" placeholder="Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required><button type="submit" class="f">Eintreten</button></form>';
   const hist=filter==='history';
   // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
   const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
-  const status=mine.filter(o=>!o.rating&&Date.now()-time(o)<864e5).slice(-5).reverse().map(o=>`<div class="c">${esc(o.drink)}: <b>${o.done?'✅ fertig, bitte abholen':'⏳ in Arbeit'}</b>${o.done?'<p>Wie hat es geschmeckt?</p><div class="rate">'+[3,2,1].map(v=>`<button data-rate="${v}" data-id="${esc(o.id)}">${R[v].replace(' ','<br>')}</button>`).join('')+'</div>':''}</div>`).join('');
-  const filters=hist?'':'<nav class="seg">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}">${k}s</button>`).join('')+'</nav>'
-    +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit'):'')
-    +`<nav><button data-mine="1" class="${onlyMine?'p':''}">✓ Schon bestellt</button></nav>`;
-  const cards=()=>'<div class="g">'+sorted(all()).filter(r=>r.k===filter&&!menu.off.includes(r.n)&&(filter!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length)).map(r=>`<div class="c${missing(r).length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}">${missing(r).length?`<p class="sold">SOLD OUT<small>Leer: ${missing(r).map(esc).join(', ')}</small></p>`:''}<div class="head"><h3>${esc(r.n)}</h3><button class="addphoto heart" data-fav="${esc(r.n)}">♡</button>${photos[r.n]?'':`<button class="addphoto" data-shoot="${esc(r.n)}" aria-label="Foto für ${esc(r.n)} hinzufügen" title="Foto hinzufügen">📷</button>`}</div><p class="fav"></p>${img(r.n)}${list(r)}<div class="ratings"></div><button class="p f" data-order="${esc(r.n)}" ${missing(r).length||sending.has(r.n)?'disabled':''}>${missing(r).length?'Ausverkauft':sending.has(r.n)?'Wird gesendet …':'Bestellen'}</button></div>`).join('')+'</div>';
-  return `<div class="guest"><aside><h1>🍹 Hausbar</h1>${stylePicker()}${bell()}<input id="name" class="f" placeholder="Dein Name" aria-label="Dein Name" maxlength="30" value="${esc(localStorage.getItem('name')||'')}">`
-    +`<nav class="tabs"><button data-page="menu" class="${hist?'':'on'}">🍹 Karte</button><button data-filter="history" class="${hist?'on':''}">🕘 Verlauf</button></nav>`
-    +`<input id="q" type="search" class="f" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink oder Zutat'}">${filters}${hist?'':sortPicker()}</aside>`
-    +`<main>${status}${hist?'<h1>Verlauf</h1>'+historyView(false):cards()}</main></div>`;
+  const recent=mine.filter(o=>!o.rating&&!o.skip&&Date.now()-time(o)<864e5).slice(-5).reverse(), id=o=>esc(o.id);
+  const row={
+    fertig:o=>`<div class="c fertig"><p><b>${esc(o.drink)}</b> ist fertig, bitte abholen!</p><button data-got="${id(o)}">Abgeholt</button></div>`,
+    offen:o=>`<div class="c"><p><b>${esc(o.drink)}</b> ist in Arbeit</p><button data-cancel="${id(o)}">Stornieren</button></div>`,
+    wie:o=>`<div class="c"><p>Wie war <b>${esc(o.drink)}</b>?</p><button class="zu" data-skip="${id(o)}" aria-label="${esc(o.drink)} nicht bewerten">${KREUZ}</button><div class="rate">${[3,2,1].map(v=>`<button data-rate="${v}" data-id="${id(o)}">${R[v].replace(' ','<br>')}</button>`).join('')}</div></div>`};
+  const is=o=>!o.done?'offen':o.got?'wie':'fertig';
+  const rows=['fertig','offen','wie'].flatMap(k=>recent.filter(o=>is(o)===k).map(row[k])).join('');
+  // Nach Mitteilungen erst fragen, wenn der Gast auf einen Drink wartet
+  const stand=rows?`<section class="stand" aria-label="Deine Bestellungen">${rows}${recent.some(o=>!o.done)?bell():''}</section>`:'';
+  const aktiv=onlyMine+!!sortBy;
+  const filters=hist?'':'<nav class="seg" aria-label="Art">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}" aria-pressed="${filter===k}">${k}s</button>`).join('')+'</nav>'
+    +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit').replace('<nav>','<nav class="wisch" aria-label="Spirituose">'):'')
+    +`<div class="panel" id="panel" ${panelOpen?'':'hidden'}><button data-mine="1" class="${onlyMine?'p':''}" aria-pressed="${onlyMine}">✓ Nur schon bestellte</button>${sortPicker()}${stylePicker()}</div>`;
+  const card=r=>{
+    const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
+    return `<div class="c${leer.length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
+  return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
+    +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
+    +`<div class="zeile"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'Name oder Drink':'Drink oder Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Filter${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Filter${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
+    +`<main>${hist?'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
 }
 // Vorschlag für einen Party-Code, gut vorzulesen und schwer zu erraten
 function newCode(){
@@ -882,8 +986,7 @@ app.addEventListener('click',async e=>{
     else navigator.clipboard.writeText(text).then(()=>toast('Liste kopiert.'),()=>ask(text,'OK',false));
   }
   if(d.order){
-    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
-    if(!await ask(d.order+' bestellen?','Bestellen')) return;
+    const name=await guestName(d.order+' bestellen?','Bestellen',true); if(!name) return;
     const r=all().find(r=>r.n===d.order);
     if(r&&missing(r).length){render(); return ask(d.order+' ist leider gerade ausverkauft.','OK',false)}
     if(!r||menu.off.includes(d.order)){render(); return ask(d.order+' ist nicht mehr auf der Karte.','OK',false)}
@@ -893,9 +996,20 @@ app.addEventListener('click',async e=>{
     const slow=setTimeout(()=>toast('⏳ Das Netz ist langsam. Deine Bestellung wird noch gesendet, bitte nicht nochmal bestellen.',15000),6000);
     try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
       mine.push({id,drink:d.order,t:Date.now()}); localStorage.setItem('mine',JSON.stringify(mine));
-      toast('✅ '+d.order+' ist bestellt. Den Stand siehst du oben auf der Karte.')}catch(x){fail(x)}
+      toast('✅ '+d.order+' ist bestellt. Den Stand siehst du ganz oben.')}catch(x){fail(x)}
     finally{clearTimeout(slow); sending.delete(d.order); render()}
   }
+  const meins=id=>mine.find(m=>m.id===id), merken=()=>{localStorage.setItem('mine',JSON.stringify(mine)); render()};
+  if(d.got&&meins(d.got)){meins(d.got).got=true; merken()}
+  if(d.skip&&meins(d.skip)){meins(d.skip).skip=true; merken()}
+  if(d.cancel){
+    const m=meins(d.cancel); if(!m||!await ask(m.drink+' stornieren?','Stornieren','Behalten')) return;
+    if(navigator.onLine===false) return ask('Du bist gerade offline. Bitte sag an der Bar Bescheid.','OK',false);
+    try{await api.cancel(m.id); mine=mine.filter(x=>x.id!==m.id); merken(); toast(m.drink+' ist storniert.')}
+    catch(x){console.log(x.message); if(!meins(m.id)) mine.push(m); merken(); ask('Stornieren geht nicht mehr. Bitte sag an der Bar Bescheid.','OK',false)}
+  }
+  if(d.panel){panelOpen=!panelOpen; render()}
+  if(d.reset){document.getElementById('q').value=''; spirit=''; onlyMine=false; render()}
   if(d.done&&!pending.has(d.done)){pending.set(d.done,setTimeout(()=>commitDone(d.done),5000)); render()}
   if(d.undone){clearTimeout(pending.get(d.undone)); pending.delete(d.undone); render()}
   if(d.setcode){
@@ -921,7 +1035,7 @@ app.addEventListener('click',async e=>{
     }
   }
   if(d.fav){
-    const name=clip(val('name')); if(!name) return ask('Bitte zuerst deinen Namen eingeben.','OK',false);
+    const name=await guestName('Wer speichert den Lieblingsdrink?','Speichern'); if(!name) return;
     const id=favId(name), old=favs[id]?.drink;
     if(old===d.fav) api.fav(id,null);
     else if(!old||await ask('Dein Liebling ist bisher „'+old+'“. Zu „'+d.fav+'“ wechseln?','Wechseln')) api.fav(id,{name,drink:d.fav});
@@ -929,7 +1043,7 @@ app.addEventListener('click',async e=>{
   if(d.edit) editRecipe(d.edit);
   if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
   if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
-  if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')) api.del(d.del);
+  if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')){removed.add(d.del); api.del(d.del)}
   if(d.rate) api.rate(d.id,+d.rate);
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
   if(d.add){
