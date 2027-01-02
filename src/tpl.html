@@ -4,16 +4,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="__TITEL__">
 <title>__TITEL__</title>
+<link rel="preload" href="fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" id="mf" href="__MANIFEST__">
 <meta name="theme-color" content="__FARBE__">
 <meta name="mobile-web-app-capable" content="yes">
 <link id="ti" rel="apple-touch-icon" href="__ICON__">
 <script>if(location.hash==='#bar'){mf.href='manifest-bar.webmanifest';ti.href='icon-bar-192.png';document.title='Hausbar Bar';document.querySelector('[name=apple-mobile-web-app-title]').content='Hausbar Bar'}</script>
 <style>
+/* Schriftrollen. Jede Größe hat genau eine Aufgabe, neue Stellen nehmen eine davon:
+   titel: Seitenname · ruf: Drink auf der Bestellung, Überschrift der Seite · name: Drink- und Kartenname, Gast an der Bar
+   wichtig: aus Armlänge lesbar · text: Fließtext, Knöpfe, Felder · klein: Beschriftung, Zeit, Zusatz */
+:root{--t-titel:1.875rem;--t-ruf:1.625rem;--t-name:1.375rem;--t-wichtig:1.1875rem;--t-text:1.0625rem;--t-klein:.9375rem;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@font-face{font-family:'Young Ersatz';src:local('Georgia');size-adjust:104%}
 @font-face{font-family:'Young Serif';src:url(fonts/young-serif.woff2) format('woff2');font-display:swap}
 :root{color-scheme:light}
-body{font:17px system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
-h1{margin:.2em 0 .5em;font-size:28px}
+body{font:var(--t-text)/1.4 system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
+h1{margin:.2em 0 .5em;font-size:var(--t-titel)}
 input,button,textarea,select{font:inherit;color:#1f1b16;background:#fff;padding:10px 16px;min-height:46px;border-radius:12px;border:1px solid #cfc6b8;box-sizing:border-box}
 button{cursor:pointer}
 .p{background:#9a3412;color:#fff;border-color:#9a3412;font-weight:600}
@@ -23,15 +29,16 @@ button{cursor:pointer}
 .g .c{margin:0;display:flex;flex-direction:column}
 .g .c ul,.zutaten{flex:1}
 .zutaten{margin:6px 0 10px;line-height:1.5}
-.zutaten span{display:inline-block;max-width:100%}
-:root:not([data-style]) :is(h1,h2){font-family:'Young Serif',Georgia,serif;font-weight:400}
-:root:not([data-style]) .c h2{font-size:22px;line-height:1.15}
-h2.gross{margin:.6em 0 .4em;font-size:26px}
+.zutaten>span{display:inline-block;max-width:100%}
+:root:not([data-style]) :is(h1,h2){font-family:'Young Serif','Young Ersatz',Georgia,serif;font-weight:400}
+
+h2.gross{margin:.6em 0 .4em;font-size:var(--t-ruf)}
 ::placeholder{color:#6b6359;opacity:1}
 [data-style] ::placeholder{color:var(--fg);opacity:.72}
 .c[hidden],li[hidden]{display:none}
-.c :is(h2,h3){margin:0 0 6px;font-size:20px}
-.my{margin:0;align-self:flex-start;background:#e3f0e4;color:#1d5427;border-radius:8px;padding:3px 10px;font-size:14px}
+.c :is(h2,h3){margin:0 0 6px;font-size:var(--t-name)}
+.personen :is(h2,h3){font-size:var(--t-wichtig)}
+.my{margin:0;align-self:flex-start;background:#e3f0e4;color:#1d5427;border-radius:8px;padding:3px 10px;font-size:var(--t-klein)}
 .my:empty{display:none}
 ul{padding-left:18px;line-height:1.5}
 .off{opacity:.4}
@@ -44,7 +51,7 @@ nav button{border-radius:23px}
 .guest{padding-bottom:90px}
 /* Gäste: erst die eigene Bestellung, dann Suche, dann Drinks */
 .zeile{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-.zeile label{flex:none;width:52px;font-size:15px}
+.zeile label{flex:none;width:52px;font-size:var(--t-klein)}
 .zeile input{flex:1;min-width:0}
 .zeile button{flex:none;display:flex;align-items:center;gap:6px;padding:10px 14px}
 /* Am Handy braucht „Optionen“ den Platz, die Beschriftung bleibt für Screenreader */
@@ -56,7 +63,7 @@ nav button{border-radius:23px}
 .guest .seg{margin:8px 0}
 .panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:4px 0 12px;padding:12px;border:1px solid #cfc6b8;border-radius:14px}
 .panel[hidden]{display:none}
-.panel .mystyle{justify-content:space-between;margin:0;font-size:15px}
+.panel .mystyle{justify-content:space-between;margin:0;font-size:var(--t-klein)}
 .panel .mystyle select{width:190px}
 [data-style] .panel{border-color:var(--line)}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -65,7 +72,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .stand p{margin:0;flex:1 1 110px;overflow-wrap:anywhere}
 .stand .rate{flex:1 1 100%}
 .stand .f{margin:0}
-.stand .fertig{background:#e3f0e4;color:#1d5427;border:2px solid #1d5427;font-size:19px}
+.stand .fertig{background:#e3f0e4;color:#1d5427;border:2px solid #1d5427;font-size:var(--t-wichtig)}
 .stand .fertig button{background:#1d5427;color:#fff;border-color:#1d5427;font-weight:600}
 [data-style] .stand .fertig{background:var(--soft);color:var(--fg);border:2px solid var(--acc)}
 [data-style] .stand .fertig button{background:var(--acc);color:var(--on);border-color:var(--acc)}
@@ -88,10 +95,10 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tabs{position:static;flex-direction:column;border:0;padding:0;background:none}
 }
 .rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.rate button{padding:8px 2px;line-height:1.35;font-size:15px}
+.rate button{padding:8px 2px;line-height:1.35;font-size:var(--t-klein)}
 dialog{border:0;border-radius:20px;padding:22px;width:min(320px,calc(100vw - 48px));box-sizing:border-box;background:#fff;color:#1f1b16;box-shadow:0 10px 40px #0004}
 dialog::backdrop{background:#0007}
-dialog p{margin:0 0 18px;font-size:19px;font-weight:600;text-align:center}
+dialog p{margin:0 0 18px;font-size:var(--t-wichtig);font-weight:600;text-align:center}
 dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 :root[data-style]{--bg:#f6f0e2;--fg:#1d2a20;--card:#fffdf7;--line:#c9a85a;--acc:#a5141c;--on:#fff;--soft:#dfe9d8}
 :root[data-style="nacht"]{color-scheme:dark;--bg:#0f241c;--fg:#f6f1e1;--card:#193428;--line:#8c7a45;--acc:#e8c466;--on:#1c1503;--soft:#2c4a3a}
@@ -109,7 +116,7 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style="zucker"] h1::after{content:" 🎅"}
 [data-style="tanne"] body{border-top:10px solid #14532d}
 [data-style="zucker"] body{background:var(--bg);border-top:12px solid;border-image:repeating-linear-gradient(45deg,#c0101c 0 12px,#fff 12px 24px) 12}
-.styles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.styles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--t-klein);margin:6px 0}
 .styles button{min-height:44px;padding:6px 12px;border-radius:22px}
 #deco,#foot{display:none}
 [data-style] :is(#deco,#foot){display:block;pointer-events:none}
@@ -128,8 +135,8 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style="nacht"]{--flake:#fff8}
 [data-style="zucker"]{--flake:#e58b93}
 @media(min-width:800px){#deco svg{max-height:150px}[data-style] body:has(.tabs) #foot{margin-bottom:0}}
-.mystyle{display:flex;justify-content:flex-end;white-space:nowrap;align-items:center;gap:8px;font-size:14px;margin:0 0 6px}
-.mystyle select{min-width:0;flex:0 1 auto;min-height:44px;padding:6px 10px;font-size:16px}
+.mystyle{display:flex;justify-content:flex-end;white-space:nowrap;align-items:center;gap:8px;font-size:var(--t-klein);margin:0 0 6px}
+.mystyle select{min-width:0;flex:0 1 auto;min-height:44px;padding:6px 10px;font-size:var(--t-text)}
 .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
 .nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
@@ -142,15 +149,15 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #crop{padding:0;border:0;background:#17120f;color:#fff;overflow:hidden;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0}
 #crop[open]{display:flex;flex-direction:column}
 .cropkopf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
-.cropkopf h2{margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cropkopf h2{margin:0;font-size:var(--t-wichtig);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cropkopf h2:focus{outline:none}
 #crop button{flex:none}
 #crop button:not(.p){background:#352b26;color:#fff;border-color:transparent}
 #buehne{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #buehne:active{cursor:grabbing}
-#crop .crophilfe{text-align:center;margin:8px 12px;font-size:15px;font-weight:400;line-height:1.35;color:#e5d8cd}
+#crop .crophilfe{text-align:center;margin:8px 12px;font-size:var(--t-klein);font-weight:400;line-height:1.35;color:#e5d8cd}
 .werkzeug{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
-#crop .werkzeug button{padding:8px 2px;font-size:13px;font-weight:600;line-height:1.2}
+#crop .werkzeug button{padding:8px 2px;font-size:var(--t-klein);font-weight:600;line-height:1.2}
 .werkzeug svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:700px) and (min-height:600px){#crop{width:640px;height:620px;border-radius:22px}}
 /* QR-Code scannen */
@@ -159,15 +166,15 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #scan .bild{position:relative;flex:1;min-height:0;overflow:hidden}
 #scan video{width:100%;height:100%;object-fit:cover;display:block}
 #scan .bild::after{content:"";position:absolute;inset:0;margin:auto;width:min(64vw,300px);aspect-ratio:1;border:3px solid #fff;border-radius:22px;box-shadow:0 0 0 200vmax #0007;pointer-events:none}
-#scan p{margin:12px 16px;font-size:16px;font-weight:400;line-height:1.35}
+#scan p{margin:12px 16px;font-size:var(--t-text);font-weight:400;line-height:1.35}
 #scan .unten{display:grid;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
 #edit textarea{resize:vertical}
 #edit form:last-child button{width:100%}
 #edit form:has([hidden]){display:none}
 dialog p:focus{outline:none}
-.total{margin:0 0 6px;font-size:14px;opacity:.8}
+.total{margin:0 0 6px;font-size:var(--t-klein);opacity:.8}
 .total:empty{display:none}
-.fav{margin:0 0 6px;font-size:15px;font-weight:600}
+.fav{margin:0 0 6px;font-size:var(--t-klein);font-weight:600}
 .fav:empty{display:none}
 .heart svg{width:25px;height:25px}
 .heart.on{color:#c0101c}
@@ -178,7 +185,7 @@ dialog p:focus{outline:none}
 .ratings summary::-webkit-details-marker{display:none}
 .summe{display:grid;gap:2px;padding:6px 0}
 .summe b span,.summe small{white-space:nowrap}
-@media(min-width:800px){.ratings summary{font-size:15px}}
+@media(min-width:800px){.ratings summary{font-size:var(--t-klein)}}
 .wer{white-space:nowrap;font-weight:600}
 .wer::after{content:' ▾'}
 [open] .wer::after{content:' ▴'}
@@ -194,12 +201,12 @@ dialog p:focus{outline:none}
 .shop label{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid #8883;cursor:pointer}
 .shop input{width:24px;height:24px;flex:none;margin:0}
 .shop input:checked+span{text-decoration:line-through;opacity:.55}
-.sold{margin:0 0 6px;align-self:flex-start;border:1px solid #cfc6b8;border-radius:8px;padding:3px 10px;font-size:15px}
+.sold{margin:0 0 6px;align-self:flex-start;border:1px solid #cfc6b8;border-radius:8px;padding:3px 10px;font-size:var(--t-klein)}
 [data-style] .sold{border-color:var(--line)}
 .soldout .photo{opacity:.45}
 .soldout .zutaten{opacity:.75}
 [data-order]:disabled{background:transparent;color:inherit;border:1px dashed #8a8073;font-weight:400;cursor:default}
-#dlg label{display:block;margin:0 0 16px;font-size:15px}
+#dlg label{display:block;margin:0 0 16px;font-size:var(--t-klein)}
 #dlg label[hidden]{display:none}
 #dlg input{width:100%;margin-top:6px}
 /* Bar: Kopfzeile mit Reitern bleibt beim Scrollen stehen */
@@ -207,12 +214,13 @@ dialog p:focus{outline:none}
 [data-style] .kopf{background:var(--bg);border-color:var(--line)}
 .kopf h1{margin:0;white-space:nowrap}
 .kopf .wisch{flex:1;min-width:0;margin:0;padding:2px 0;gap:6px}
-.kopf .wisch button{padding:10px 12px;font-size:16px}
-.zahl{display:inline-block;min-width:22px;margin-left:7px;padding:1px 6px;box-sizing:border-box;border-radius:11px;background:#9a3412;color:#fff;font-size:14px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.kopf .wisch button{padding:10px 13px;font-size:var(--t-klein);font-weight:500}
+.kopf .wisch .p{font-weight:600}
+.zahl{display:inline-block;min-width:22px;margin-left:7px;padding:1px 6px;box-sizing:border-box;border-radius:11px;background:#9a3412;color:#fff;font-size:var(--t-klein);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .p .zahl{background:#fff;color:#9a3412}
 [data-style] .zahl{background:var(--acc);color:var(--on)}
 [data-style] .p .zahl{background:var(--on);color:var(--acc)}
-@media(max-width:959px){.kopf{display:block}.kopf h1{font-size:24px}.kopf .wisch{margin:6px -16px 0;padding:2px 16px}}
+@media(max-width:959px){.kopf{display:block}.kopf h1{font-size:var(--t-name)}.kopf .wisch{margin:6px -16px 0;padding:2px 16px}}
 /* An der Bar unten, damit das Banner die Reiter nicht verdeckt */
 body:has(.kopf) #toast{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
 body:has(.kopf) #deco svg{max-height:76px}
@@ -220,23 +228,22 @@ body:has(.kopf) #deco svg{max-height:76px}
 [data-style] .g .bon h2{padding-right:0}
 /* Handy: rechter Rand läuft aus, damit man sieht, dass weitere Reiter kommen */
 @media(max-width:799px){.kopf .wisch{padding-right:44px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}.kopf .wisch button{padding:10px}}
-.lage{margin:0 0 10px;font-size:18px}
-.bon h2{font-size:24px}
+.lage{margin:0 0 10px;font-size:var(--t-wichtig)}
 .bon .oben{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .bon .oben h2{margin:0}
-.seit{flex:none;border-radius:8px;padding:4px 9px;border:1px solid #cfc6b8;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.seit{flex:none;border-radius:8px;padding:4px 9px;border:1px solid #cfc6b8;font-size:var(--t-klein);white-space:nowrap;font-variant-numeric:tabular-nums}
 [data-style] .seit{border-color:var(--line)}
 .seit.lang{background:#8a1420;border-color:#8a1420;color:#fff;font-weight:700}
-.bon .wem{margin:6px 0 0;font-size:20px;overflow-wrap:anywhere}
-.bon .mehr{margin:6px 0 0;font-size:15px;font-weight:600}
-.bon ul{margin:12px 0 14px;font-size:19px}
-.bon .f{min-height:54px;font-size:19px}
+.bon .wem{margin:4px 0 0;font-size:var(--t-name);line-height:1.2;overflow-wrap:anywhere}
+.bon .mehr{margin:6px 0 0;font-size:var(--t-klein);font-weight:600}
+.bon ul{margin:12px 0 14px;font-size:var(--t-wichtig)}
+.bon .f{min-height:54px;font-size:var(--t-wichtig)}
 .personen{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start}
 .personen .c{margin:0}
 .personen ul{list-style:none;margin:0;padding:0}
 .personen li{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 0;border-top:1px solid #8883;line-height:1.35}
 .personen li>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.personen small{display:block;font-size:14px;opacity:.8}
+.personen small{display:block;font-size:var(--t-klein);opacity:.8}
 .personen .zu{flex:none}
 .leiste{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
 .leiste input{flex:1 1 220px;min-width:0}
@@ -254,9 +261,9 @@ body:has(.kopf) #deco svg{max-height:76px}
 .versteckt{border:2px dashed #8a8073}
 .versteckt :is(.photo,.zutaten){opacity:.7}
 .schmal{max-width:620px}
-.schmal .mystyle{justify-content:space-between;font-size:17px;margin:0}
-.feld{display:block;margin:0 0 10px;font-size:15px}
-.feld :is(input,select,textarea){display:block;width:100%;margin-top:4px;font-size:17px}
+.schmal .mystyle{justify-content:space-between;font-size:var(--t-text);margin:0}
+.feld{display:block;margin:0 0 10px;font-size:var(--t-klein)}
+.feld :is(input,select,textarea){display:block;width:100%;margin-top:4px;font-size:var(--t-text)}
 .gruppen{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
 .gruppen .c{margin:0}
 /* Bewegung: kurz, erklärend, nie im Weg. Aufwendigeres steuert „motion“ im Script */
@@ -268,7 +275,7 @@ dialog[open]{animation:auf .2s var(--aus)}
 dialog[open]::backdrop{animation:blende .15s}
 @keyframes auf{from{opacity:0;transform:translateY(12px)}}
 @keyframes blende{from{opacity:0}}
-.stand .mit{display:flex;align-items:center;gap:12px;flex:1 1 150px;min-width:0}
+.stand .mit{display:flex;align-items:center;gap:12px;flex:1 1 110px;min-width:0}
 .stand .mit p{flex:1 1 0;min-width:0}
 /* Wie immer? */
 .stand .immer{flex-wrap:nowrap;gap:8px;padding-right:6px}
@@ -286,6 +293,22 @@ button:active:not(:disabled){transform:none;opacity:.75}
 dialog[open]{animation-name:blende}
 .frist{animation-timing-function:steps(5,end)}
 }
+/* Satz */
+h1,h2,h3{line-height:1.15;text-wrap:balance;font-variant-numeric:lining-nums}
+p,small,li{text-wrap:pretty}
+.leer p,dialog p,#toast{text-wrap:balance}
+button,summary{line-height:1.25}
+.bon h2{font-size:var(--t-ruf)}
+/* Helle Schrift auf dunklem Grund wirkt dünner und enger */
+:is([data-style="nacht"],[data-style="speakeasy"]) body{line-height:1.46;letter-spacing:.006em}
+/* Mengen: für Gäste zurückhaltend, an der Bar als Spalte zum Ablesen */
+.menge{font-variant-numeric:tabular-nums}
+.zutaten .menge{opacity:.72}
+:is(.versteckt,.soldout) .menge{opacity:1}
+small{font-size:var(--t-klein)}
+.bon ul{list-style:none;padding:0}
+.bon li{display:flex;gap:.55em}
+.bon .menge{flex:none;width:2.9em;text-align:right;font-weight:600;white-space:nowrap}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
@@ -602,7 +625,10 @@ const S={'':'Alle',gin:'Gin',rum:'Rum|Bacardi',vodka:'Vodka',tequila:'Tequila',m
 const SL={...S,rum:'Rum',orange:'Cointreau / Triple Sec'};
 let spirit='', onlyMine=false;
 const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' '));
-const list=r=>'<ul>'+r.z.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ul>';
+// „3 cl Gin“ → Menge und Zutat getrennt. Ohne klare Menge bleibt der Text, wie er ist
+const split=z=>{const m=z.match(/^\s*((?:\d[\d.,]*[½¼¾]?|[½¼¾])(?:\s*[–-]\s*\d[\d.,]*)?(?:\s*(?:cl|ml|l|bl|el|tl|g)(?![a-zäöü]))?)\s+(.+)$/i); return m&&!/^\s*50\s*\/\s*50/.test(z)?[m[1],m[2]]:['',z]};
+const list=r=>'<ul>'+r.z.map(z=>{const [m,n]=split(z); return `<li><span class="menge">${esc(m)}</span> <span>${esc(n)}</span></li>`}).join('')+'</ul>';
+const line=r=>r.z.map((z,i)=>{const [m,n]=split(z); return `<span>${m?`<span class="menge">${esc(m)}</span> `:''}${esc(n)}${i<r.z.length-1?' ·':''}</span>`}).join(' ');
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}" aria-pressed="${v===cur}">${l}</button>`).join('')+'</nav>';
 const icon=p=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const HERZ=icon('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'), KAMERA=icon('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>'), REGLER=icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), KREUZ=icon('<path d="M6 6l12 12M18 6L6 18"/>'), TONNE=icon('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>');
@@ -1205,7 +1231,7 @@ function guestView(){
     +`<div class="panel" id="panel" ${panelOpen?'':'hidden'}><button data-mine="1" class="${onlyMine?'p':''}" aria-pressed="${onlyMine}">✓ Nur schon bestellte</button>${sortPicker()}${stylePicker()}</div>`;
   const card=r=>{
     const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
-    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
+    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${line(r)}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
   return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
     +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
@@ -1282,7 +1308,7 @@ function recipesView(){
   const form=newOpen?'<div class="c schmal"><h2>Neues Rezept</h2><label class="feld">Name<input id="rn" maxlength="60"></label><label class="feld">Art<select id="rk"><option>Cocktail</option><option>Mocktail</option></select></label><label class="feld">Zutaten, eine pro Zeile<textarea id="rz" rows="5" placeholder="4 cl Gin"></textarea></label><div class="aktionen"><button data-newrecipe="1">Abbrechen</button><button class="p" data-add="1">Speichern</button></div></div>':'';
   const card=r=>{
     const n=esc(r.n), on=!menu.off.includes(r.n), foto=!!photos[r.n];
-    return `<div class="c${on?'':' versteckt'}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p>
+    return `<div class="c${on?'':' versteckt'}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}<p class="zutaten">${line(r)}</p>
     <button class="schalter" role="switch" aria-checked="${on}" data-toggle="${n}" aria-label="${n} auf der Karte">${on?'Auf der Karte':'Ausgeblendet'}<i></i></button>
     <div class="aktionen"><button data-edit="${n}" aria-label="${n} bearbeiten">Bearbeiten</button><button data-shoot="${n}" aria-label="${foto?'Neues Foto':'Foto'} für ${n}">${foto?'Neues Foto':'Foto hinzufügen'}</button>${foto?`<button data-unshoot="${n}" aria-label="Foto von ${n} entfernen">Foto entfernen</button>`:''}${menu.own.some(o=>o.n===r.n)?`<button data-delrecipe="${n}">Rezept löschen</button>`:''}</div></div>`};
   return `<div class="leiste"><input id="q" type="search" aria-label="Rezepte durchsuchen" placeholder="🔍 Drink oder Zutat">${sortPicker()}${newOpen?'':'<button class="p" data-newrecipe="1">Neues Rezept</button>'}</div>${form}<div class="g">${sorted(all()).map(card).join('')}</div><div id="none" class="c leer" hidden></div>`;
