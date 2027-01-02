@@ -172,6 +172,9 @@ dialog p:focus{outline:none}
 .ratings details{border-top:1px solid #8884;border-bottom:1px solid #8884;margin:4px 0 10px}
 .ratings summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
 .ratings summary::-webkit-details-marker{display:none}
+.summe{display:grid;gap:2px;padding:6px 0}
+.summe b span,.summe small{white-space:nowrap}
+@media(min-width:800px){.ratings summary{font-size:15px}}
 .wer{white-space:nowrap;font-weight:600}
 .wer::after{content:' ▾'}
 [open] .wer::after{content:' ▴'}
@@ -696,7 +699,7 @@ function showRatings(box,drink,me){
   const rows=Object.entries(who).map(([k,p])=>{
     const info=[k===me?'du':'', p.n>1||k===me?`${p.n}× bestellt`:''].filter(Boolean).join(', ');
     return `<div class="${k===me?'mine':''}">${p.e||'⏳'} ${esc(p.name)}${info?` (${info})`:''}</div>`}).join('');
-  box.innerHTML=`<details ${openRatings.has(drink)?'open':''}><summary><span><b>${sum.join(' · ')}</b>${who[me]?' <small>✓ auch du</small>':''}</span><span class="wer">Wer?</span></summary><div class="who">${rows}</div></details>`;
+  box.innerHTML=`<details ${openRatings.has(drink)?'open':''}><summary><span class="summe"><b>${sum.map((x,i)=>`<span>${x}${i<sum.length-1?' ·':''}</span>`).join(' ')}</b>${who[me]?'<small>✓ auch du</small>':''}</span><span class="wer">Wer?</span></summary><div class="who">${rows}</div></details>`;
   const d=box.firstChild;
   d.ontoggle=()=>d.open?openRatings.add(drink):openRatings.delete(drink);
 }
