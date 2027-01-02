@@ -10,7 +10,7 @@
 <link id="ti" rel="apple-touch-icon" href="icon-bar-192.png">
 <script>if(location.hash==='#bar'){mf.href='manifest-bar.webmanifest';ti.href='icon-bar-192.png';document.title='Hausbar Bar';document.querySelector('[name=apple-mobile-web-app-title]').content='Hausbar Bar'}</script>
 <style>
-@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Young Serif';src:url(fonts/young-serif.woff2) format('woff2');font-display:swap}
 :root{color-scheme:light}
 body{font:17px system-ui,-apple-system,sans-serif;margin:0 auto;max-width:1100px;padding:16px;background:#f7f4ef;color:#1f1b16}
 h1{margin:.2em 0 .5em;font-size:28px}
@@ -24,7 +24,7 @@ button{cursor:pointer}
 .g .c ul,.zutaten{flex:1}
 .zutaten{margin:6px 0 10px;line-height:1.5}
 .zutaten span{white-space:nowrap}
-:root:not([data-style]) :is(h1,h2){font-family:Caprasimo,Georgia,serif;font-weight:400}
+:root:not([data-style]) :is(h1,h2){font-family:'Young Serif',Georgia,serif;font-weight:400}
 :root:not([data-style]) .c h2{font-size:22px;line-height:1.15}
 h2.gross{margin:.6em 0 .4em;font-size:26px}
 ::placeholder{color:#6b6359;opacity:1}
@@ -47,6 +47,9 @@ nav button{border-radius:23px}
 .zeile label{flex:none;width:52px;font-size:15px}
 .zeile input{flex:1;min-width:0}
 .zeile button{flex:none;display:flex;align-items:center;gap:6px;padding:10px 14px}
+/* Am Handy braucht „Optionen“ den Platz, die Beschriftung bleibt für Screenreader */
+@media(max-width:799px){.suche label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:359px){.suche button svg{display:none}}
 .wisch{flex-wrap:nowrap;overflow-x:auto;margin:8px -16px;padding:2px 16px;scrollbar-width:none;overscroll-behavior-x:contain}
 .wisch::-webkit-scrollbar{display:none}
 .wisch button{flex:none}
@@ -918,7 +921,7 @@ function guestView(){
     return `<div class="c${leer.length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
   return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
-    +`<div class="zeile"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'Name oder Drink':'Drink oder Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Filter${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Filter${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
+    +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
     +`<main>${hist?'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
 }
 // Vorschlag für einen Party-Code, gut vorzulesen und schwer zu erraten
