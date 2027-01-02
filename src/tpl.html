@@ -38,10 +38,7 @@ h2.gross{margin:.6em 0 .4em;font-size:var(--t-ruf)}
 .c[hidden],li[hidden]{display:none}
 .c :is(h2,h3){margin:0 0 6px;font-size:var(--t-name)}
 .personen :is(h2,h3){font-size:var(--t-wichtig)}
-.my{margin:0;align-self:flex-start;background:#e3f0e4;color:#1d5427;border-radius:8px;padding:3px 10px;font-size:var(--t-klein)}
-.my:empty{display:none}
 ul{padding-left:18px;line-height:1.5}
-.off{opacity:.4}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 nav button{border-radius:23px}
 .seg{display:grid;grid-template-columns:1fr 1fr}
@@ -107,7 +104,7 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style] :is(input,button,textarea,select,.c,dialog,.tabs){background:var(--card);color:var(--fg);border-color:var(--line)}
 [data-style] .c{border:1px solid var(--line)}
 [data-style] .p{background:var(--acc);color:var(--on);border-color:var(--acc)}
-[data-style] .tabs .on,[data-style] .my{background:var(--soft);color:var(--fg)}
+[data-style] .tabs .on{background:var(--soft);color:var(--fg)}
 [data-style="tanne"] h1,[data-style="tanne"] :is(h3,.c h2){color:#14532d;font-family:Georgia,serif}
 [data-style="nacht"] h1,[data-style="nacht"] :is(h3,.c h2){color:#e8c466;font-family:Georgia,serif}
 [data-style="zucker"] h1,[data-style="zucker"] :is(h3,.c h2){color:#c0101c}
@@ -116,8 +113,6 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 [data-style="zucker"] h1::after{content:" 🎅"}
 [data-style="tanne"] body{border-top:10px solid #14532d}
 [data-style="zucker"] body{background:var(--bg);border-top:12px solid;border-image:repeating-linear-gradient(45deg,#c0101c 0 12px,#fff 12px 24px) 12}
-.styles{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--t-klein);margin:6px 0}
-.styles button{min-height:44px;padding:6px 12px;border-radius:22px}
 #deco,#foot{display:none}
 [data-style] :is(#deco,#foot){display:block;pointer-events:none}
 #deco svg{display:block;width:calc(100% + 32px);margin:-16px -16px 4px;height:auto}
@@ -138,7 +133,6 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .mystyle{display:flex;justify-content:flex-end;white-space:nowrap;align-items:center;gap:8px;font-size:var(--t-klein);margin:0 0 6px}
 .mystyle select{min-width:0;flex:0 1 auto;min-height:44px;padding:6px 10px;font-size:var(--t-text)}
 .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:8px 0}
-.nophoto{display:flex;align-items:center;justify-content:center;border:2px dashed #cfc6b8;box-sizing:border-box}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .head h2{margin:0}
 [data-style] .g .c .head h2{padding-right:0}
@@ -172,8 +166,6 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #edit form:last-child button{width:100%}
 #edit form:has([hidden]){display:none}
 dialog p:focus{outline:none}
-.total{margin:0 0 6px;font-size:var(--t-klein);opacity:.8}
-.total:empty{display:none}
 .fav{margin:0 0 6px;font-size:var(--t-klein);font-weight:600}
 .fav:empty{display:none}
 .heart svg{width:25px;height:25px}
@@ -345,7 +337,7 @@ body:has(.kopf){max-width:1440px}
 .qrseite #qr :is(img,canvas){max-width:100%;height:auto}
 @media(min-width:800px){
 .guest{grid-template-rows:58px auto 1fr}
-.guest aside{margin-bottom:0}
+.guest aside{margin:-6px -6px 0;padding:6px 6px 24px}
 .guest .tabs{flex-direction:row;gap:6px;margin-bottom:16px;padding:4px;border-radius:14px;background:#8882}
 .guest .tabs button{min-width:0;min-height:44px;padding:8px 6px;background:none}
 .guest .tabs .on{background:#fff;box-shadow:0 1px 3px #0003}
@@ -353,14 +345,39 @@ body:has(.kopf){max-width:1440px}
 [data-style] .guest .tabs .on{background:var(--soft);box-shadow:none}
 .guest .panel{margin:16px 0 0;padding:16px 0 0;border:0;border-top:1px solid #8884;border-radius:0}
 }
+/* Zustände in allen Styles gleich */
+:root{accent-color:var(--acc,#9a3412);caret-color:var(--acc,#9a3412)}
+::selection{background:var(--acc,#9a3412);color:var(--on,#fff)}
+:focus-visible{outline:3px solid var(--acc,#9a3412);outline-offset:2px}
+.wisch :focus-visible,.tabs :focus-visible{outline-offset:-3px}
+.p:focus-visible,.stand .fertig button:focus-visible{outline-color:var(--fg,#1f1b16)}
+h1:focus,h2:focus,p:focus{outline:none}
+@media(hover:hover){
+button:hover:not(:disabled,.p,.schalter,.zu,.on){background-image:linear-gradient(#8882,#8882)}
+.p:hover:not(:disabled),.stand .fertig button:hover{filter:brightness(1.12)}
+.zu:hover{background:#8883}
+.ratings summary:hover .wer,.schalter:hover{text-decoration:underline;text-underline-offset:3px}
+}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:22px;height:22px;background:currentColor;opacity:.7;cursor:pointer;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.leer nav button{border-radius:12px}
+.leer h2{margin-bottom:8px}
+.who{gap:8px;padding:8px 0 12px}
+#edit{width:min(440px,calc(100vw - 32px))}
+#edit>p{font-size:var(--t-name);line-height:1.15}
+:root:not([data-style]) #edit>p{font-family:'Young Serif','Young Ersatz',Georgia,serif;font-weight:400}
+#edit .f{margin:4px 0 0;font-size:var(--t-text)}
+#edit .feld{margin-bottom:12px}
+.tuer{max-width:440px}
+.tuer form{margin-top:20px;padding-top:16px;border-top:1px solid #8884}
+.tuer .p{display:flex;align-items:center;justify-content:center;gap:8px}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
 <canvas id="buehne" tabindex="0" aria-label="Bildausschnitt. Mit den Pfeiltasten schieben, mit Plus und Minus zoomen."></canvas>
 <p class="crophilfe"></p>
 <div class="werkzeug"><button data-w="drehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19.5 3v5h-5"/></svg>Drehen</button><button data-w="ganz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="ganztext">Ganzes Foto</span></button><button data-w="minus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Kleiner</button><button data-w="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Größer</button></div></dialog>
-<dialog id="edit"><p tabindex="-1" autofocus></p><select class="f" aria-label="Art"><option>Cocktail</option><option>Mocktail</option></select><textarea class="f" rows="8" aria-label="Zutaten, eine pro Zeile"></textarea><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
-<dialog id="scan" aria-labelledby="scantext"><div class="bild"><video playsinline muted></video></div><p id="scantext" role="status"></p><div class="unten"><button id="scanfoto">🖼️ Stattdessen Foto aufnehmen</button><button id="scanno">Abbrechen</button></div></dialog>
+<dialog id="edit"><p tabindex="-1" autofocus></p><label class="feld">Art<select class="f"><option>Cocktail</option><option>Mocktail</option></select></label><label class="feld">Zutaten, eine pro Zeile<textarea class="f" rows="8"></textarea></label><form method="dialog"><button value="no">Abbrechen</button><button class="p" value="ok" id="editok">Speichern</button></form><form method="dialog" style="margin-top:10px"><button value="reset" id="editreset">Original wiederherstellen</button></form></dialog>
+<dialog id="scan" aria-labelledby="scantext"><div class="bild"><video playsinline muted></video></div><p id="scantext" role="status"></p><div class="unten"><button id="scanfoto">Stattdessen Foto aufnehmen</button><button id="scanno">Abbrechen</button></div></dialog>
 <input id="scanfile" type="file" accept="image/*" capture="environment" hidden>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="restore" accept=".json,application/json" hidden>
@@ -716,6 +733,8 @@ function render(){
   const root=document.documentElement, own=bar?null:localStorage.getItem('style'), style=own??menu.style??'';
   STYLES[style]&&style?root.dataset.style=style:delete root.dataset.style;
   deco(root.dataset.style||'');
+  const bar0=document.querySelector('[name=theme-color]'); bar0.dataset.std||=bar0.content;
+  bar0.content={tanne:'#14532d',nacht:'#0f241c',zucker:'#c0101c',speakeasy:'#12100e'}[root.dataset.style]||bar0.dataset.std;
   const a=document.activeElement, keep=a&&app.contains(a)&&(a.id?'#'+CSS.escape(a.id):a.tagName.toLowerCase()+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''));
   const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]:not([data-sort])').forEach(e=>vals[e.id]=e.value);
   const side=app.querySelector('aside')?.scrollTop||0, swipe=app.querySelector('.wisch')?.scrollLeft||0;
@@ -1125,7 +1144,7 @@ function shopList(drinks=all().filter(r=>!menu.off.includes(r.n))){
 function shopView(){
   const list=shopList(), n=all().filter(r=>!menu.off.includes(r.n)).length;
   if(!list.length) return '<p>Keine aktiven Drinks.</p>';
-  return `<div class="leiste"><p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><button data-clearhave="1">Alle Haken entfernen</button><button class="p" data-share="1">📤 Fehlendes teilen</button></div><div class="shop">`
+  return `<div class="leiste"><p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><button data-clearhave="1">Alle Haken entfernen</button><button class="p" data-share="1">Fehlendes teilen</button></div><div class="shop">`
     +GROUPS.map((g,i)=>{const l=list.filter(x=>group(x)===i);return l.length?`<div class="c"><h2>${g}</h2>${l.map(x=>`<label><input type="checkbox" data-have="${esc(x)}" ${have.has(x.toLowerCase())&&!isOut(x)?'checked':''}><span>${esc(x)}${isOut(x)?' <b>(leer)</b>':''}</span></label>`).join('')}</div>`:''}).join('')+'</div>';
 }
 // Sicherung: alles aus der Datenbank als eine JSON-Datei
@@ -1138,8 +1157,8 @@ function settingsView(){
 }
 function backupView(){
   const last=localStorage.getItem('lastBackup');
-  return `<div class="c"><h2>Sicherung erstellen</h2><p>Enthält ${count(orders.length,'Bestellung','Bestellungen')} mit Bewertungen, ${count(Object.keys(photos).length,'Foto','Fotos')}, ${count(menu.own.length,'eigenes Rezept','eigene Rezepte')}, ${count(Object.keys(favs).length,'Lieblingsdrink','Lieblingsdrinks')} sowie Änderungen und Einstellungen.</p><p>Die Datei enthält die Namen der Gäste.</p><button class="p f" data-backup="1">💾 Sicherung speichern</button>${last?`<p>Zuletzt auf diesem Gerät: ${esc(last)}</p>`:''}</div>
-  <div class="c"><h2>Wiederherstellen</h2><p>Liest eine Sicherungsdatei ein. Gleiche Einträge werden überschrieben, neuere Bestellungen und Fotos bleiben erhalten.</p><button class="f" data-restore="1">📂 Datei auswählen</button></div>`;
+  return `<div class="c"><h2>Sicherung erstellen</h2><p>Enthält ${count(orders.length,'Bestellung','Bestellungen')} mit Bewertungen, ${count(Object.keys(photos).length,'Foto','Fotos')}, ${count(menu.own.length,'eigenes Rezept','eigene Rezepte')}, ${count(Object.keys(favs).length,'Lieblingsdrink','Lieblingsdrinks')} sowie Änderungen und Einstellungen.</p><p>Die Datei enthält die Namen der Gäste.</p><button class="p f" data-backup="1">Sicherung speichern</button>${last?`<p>Zuletzt auf diesem Gerät: ${esc(last)}</p>`:''}</div>
+  <div class="c"><h2>Wiederherstellen</h2><p>Liest eine Sicherungsdatei ein. Gleiche Einträge werden überschrieben, neuere Bestellungen und Fotos bleiben erhalten.</p><button class="f" data-restore="1">Datei auswählen</button></div>`;
 }
 function backup(){
   const data={format:'hausbar-sicherung',version:1,date:new Date().toISOString(),menu,orders,photos,favs};
@@ -1180,7 +1199,7 @@ const GSORTS={'':'Wie auf der Karte',az:'Name A–Z',za:'Name Z–A',top:'Am hä
 // Bar und Gäste merken sich ihre Wahl getrennt
 const sortKey=bar?'sort':'gsort';
 let sortBy=localStorage.getItem(sortKey)||'';
-const sortPicker=()=>'<label class="mystyle">↕️ Sortieren <select id="sort" data-sort>'+Object.entries(bar?SORTS:GSORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
+const sortPicker=()=>'<label class="mystyle">Sortieren <select id="sort" data-sort>'+Object.entries(bar?SORTS:GSORTS).map(([v,l])=>`<option value="${v}" ${v===sortBy?'selected':''}>${l}</option>`).join('')+'</select></label>';
 function sorted(list){
   const name=(a,b)=>a.n.localeCompare(b.n,'de'), of=r=>orders.filter(o=>o.drink===r.n), count=r=>of(r).length;
   // Punkte: 😍 = 2, 🙂 = 1, 👎 = -1, dadurch zählen viele gute Stimmen mehr als eine einzelne
@@ -1202,11 +1221,11 @@ function historyView(del){
     const who=Object.create(null);
     [...orders].reverse().forEach(o=>(who[o.name.trim().toLowerCase()]||=[]).push(o));
     const h=del?'h2':'h3', list=Object.values(who);
-    return list.length?'<div class="personen">'+list.map(l=>`<div class="c"><${h}>${esc(l[0].name)} (${l.length})</${h}><ul>`+l.map(o=>`<li data-s="${esc(o.name+' '+o.drink)}"><span><b>${esc(o.drink)}</b> ${o.rating?EMO[o.rating]:''}<small>${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr${o.done?'':' · offen'}${o.rating?'':o.done?' · nicht bewertet':''}</small></span>${del?`<button class="zu" data-del="${esc(o.id)}" aria-label="${esc(o.drink)} von ${esc(o.name)} löschen">${TONNE}</button>`:''}</li>`).join('')+'</ul></div>').join('')+'</div>':'<p>Noch keine Bestellungen.</p>';
+    return list.length?'<div class="personen">'+list.map(l=>`<div class="c"><${h}>${esc(l[0].name)} (${l.length})</${h}><ul>`+l.map(o=>`<li data-s="${esc(o.name+' '+o.drink)}"><span><b>${esc(o.drink)}</b> ${o.rating?EMO[o.rating]:''}<small>${new Date(o.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr${o.done?'':' · offen'}${o.rating?'':o.done?' · nicht bewertet':''}</small></span>${del?`<button class="zu" data-del="${esc(o.id)}" aria-label="${esc(o.drink)} von ${esc(o.name)} löschen">${TONNE}</button>`:''}</li>`).join('')+'</ul></div>').join('')+'</div>':del?'<div class="c leer"><h2>Noch keine Bestellungen</h2><p>Hier sammeln sich alle Drinks mit Bewertung.</p></div>':'<div class="c leer"><h3>Noch keine Bestellungen</h3><p>Hier siehst du, wer was getrunken hat und wie es war.</p><nav><button class="p" data-page="menu">Zur Karte</button></nav></div>';
 }
 function stylePicker(){
   const own=localStorage.getItem('style');
-  return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
+  return '<label class="mystyle">Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
 document.getElementById('toast').addEventListener('click',hideToast);
@@ -1252,7 +1271,7 @@ function onCard(k){
 }
 function guestView(){
   if(!authReady) return '<h1>🍹 Hausbar</h1><p>Lädt …</p>';
-  if(!logged) return '<h1>🍹 Hausbar</h1><p>'+(codeMsg?'<b>'+esc(codeMsg)+'</b>':'Scanne den QR-Code an der Bar oder gib den Party-Code ein.')+'</p><button class="p f" data-scan="1">📷 QR-Code scannen</button><form id="door"><input id="code" class="f" aria-label="Party-Code" placeholder="Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required><button type="submit" class="f">Eintreten</button></form>';
+  if(!logged) return '<h1>🍹 Hausbar</h1><div class="tuer"><p>'+(codeMsg?'<b>'+esc(codeMsg)+'</b>':'Scanne den QR-Code an der Bar, dann bist du drin.')+'</p><button class="p f" data-scan="1">'+KAMERA+'QR-Code scannen</button><form id="door"><label class="feld">Oder Party-Code eintippen<input id="code" class="f" placeholder="z. B. mojito-minze-1234" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required></label><button type="submit" class="f">Eintreten</button></form></div>';
   const hist=filter==='history';
   // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
   const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
@@ -1342,9 +1361,9 @@ function ordersView(open,wait){
       if(seen.has(o.drink)) return ''; seen.add(o.drink);
       const l=open.filter(x=>mix.get(o.drink).has(x.id)), names=new Map(), gone=l.every(x=>pending.has(x.id));
       l.forEach(x=>names.set(x.name,(names.get(x.name)||0)+1));
-      return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${l.length}× ${n}</h2>${sinceTag(o.t)}</div><p class="wem">für ${[...names].map(([a,c])=>`<b>${esc(a)}</b>${c>1?' ('+c+'×)':''}`).join(', ')}</p><p class="mehr">Mengen für ${l.length} zusammen:</p>${r?list({z:r.z.map(z=>times(z,l.length))}):'<ul></ul>'}${gone?`${undo(o.id)}<button class="f" data-undoneall="${n}">↩️ Rückgängig</button>`:`<button class="p f" data-doneall="${n}">Alle ${l.length} fertig</button><button class="f" data-unmix="${n}">Wieder einzeln</button>`}</div>`;
+      return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${l.length}× ${n}</h2>${sinceTag(o.t)}</div><p class="wem">für ${[...names].map(([a,c])=>`<b>${esc(a)}</b>${c>1?' ('+c+'×)':''}`).join(', ')}</p><p class="mehr">Mengen für ${l.length} zusammen:</p>${r?list({z:r.z.map(z=>times(z,l.length))}):'<ul></ul>'}${gone?`${undo(o.id)}<button class="f" data-undoneall="${n}">Rückgängig</button>`:`<button class="p f" data-doneall="${n}">${l.length===2?'Beide':'Alle '+l.length} fertig</button><button class="f" data-unmix="${n}">Wieder einzeln</button>`}</div>`;
     }
-    return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${n}</h2>${sinceTag(o.t)}</div><p class="wem">für <b>${esc(o.name)}</b></p>${r?list(r):'<ul></ul>'}${weg?`${undo(o.id)}<button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>${k>1?`<button class="f" data-mix="${n}">${k}× offen: zusammen mixen</button>`:''}`}</div>`};
+    return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${n}</h2>${sinceTag(o.t)}</div><p class="wem">für <b>${esc(o.name)}</b></p>${r?list(r):'<ul></ul>'}${weg?`${undo(o.id)}<button class="f" data-undone="${esc(o.id)}">Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>${k>1?`<button class="f" data-mix="${n}">${k}× offen: zusammen mixen</button>`:''}`}</div>`};
   return (wait.length?`<p class="lage"><b>${wait.length} offen</b>, die älteste <span data-seit="${Number(wait[0].t)||0}">${since(wait[0].t)}</span></p>`:'')+'<div class="g bons">'+open.map(card).join('')+'</div>';
 }
 function recipesView(){
