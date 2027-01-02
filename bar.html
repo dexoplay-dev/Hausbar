@@ -258,6 +258,41 @@ body:has(.kopf) #deco svg{max-height:76px}
 .feld :is(input,select,textarea){display:block;width:100%;margin-top:4px;font-size:17px}
 .gruppen{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
 .gruppen .c{margin:0}
+/* Bewegung: kurz, erklärend, nie im Weg. Aufwendigeres steuert „motion“ im Script */
+:root{--aus:cubic-bezier(.16,1,.3,1)}
+button{transition:transform .12s var(--aus),background-color .15s,border-color .15s}
+button:active:not(:disabled){transform:scale(.97)}
+.seit{transition:background-color .3s,border-color .3s,color .3s}
+dialog[open]{animation:auf .2s var(--aus)}
+dialog[open]::backdrop{animation:blende .15s}
+@keyframes auf{from{opacity:0;transform:translateY(12px)}}
+@keyframes blende{from{opacity:0}}
+/* Glas an der eigenen Bestellung: halb voll beim Mixen, voll wenn fertig */
+.stand .mit{display:flex;align-items:center;gap:12px;flex:1 1 150px;min-width:0}
+.stand .mit p{flex:1 1 0;min-width:0}
+.glas{flex:none;width:34px;height:42px;overflow:visible}
+.glas .rand{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.glas .saft{fill:#d9782d}
+[data-style] .glas .saft{fill:var(--acc)}
+.glas .pegel{transform:translateY(19px)}
+.fertig .glas .pegel{transform:translateY(5px)}
+.glas .welle{animation:schwapp 3.2s linear infinite}
+.fertig .glas .welle{animation:none}
+@keyframes schwapp{to{transform:translateX(-24px)}}
+.glas .deko{opacity:0}
+.fertig .glas .deko{opacity:1}
+/* Restzeit für „Rückgängig“ */
+.frist{display:block;height:5px;margin:0 0 10px;border-radius:3px;background:#1d5427;transform-origin:left;animation:frist 5s linear forwards}
+[data-style] .frist{background:var(--acc)}
+@keyframes frist{to{transform:scaleX(0)}}
+.geist{position:fixed;z-index:3;margin:0!important;box-sizing:border-box;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+button,.seit{transition:none}
+button:active:not(:disabled){transform:none;opacity:.75}
+dialog[open]{animation-name:blende}
+.glas .welle{animation:none}
+.frist{animation-timing-function:steps(5,end)}
+}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
@@ -618,16 +653,101 @@ function render(){
   const a=document.activeElement, keep=a&&app.contains(a)&&(a.id?'#'+CSS.escape(a.id):a.tagName.toLowerCase()+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''));
   const vals={}; app.querySelectorAll('input[id],textarea[id],select[id]:not([data-sort])').forEach(e=>vals[e.id]=e.value);
   const side=app.querySelector('aside')?.scrollTop||0, swipe=app.querySelector('.wisch')?.scrollLeft||0;
+  const old=motion.before();
   app.innerHTML=bar?barView():guestView();
   const aside=app.querySelector('aside'); if(aside) aside.scrollTop=side;
   const w=app.querySelector('.wisch'); if(w) w.scrollLeft=swipe;
   for(const id in vals){const e=document.getElementById(id); if(e)e.value=vals[id]}
   search();
   if(keep&&/[#[]/.test(keep)) app.querySelector(keep)?.focus({preventScroll:true});
+  motion.after(old);
   const q=document.getElementById('qr');
   if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,'')+(q.dataset.code?'#code='+encodeURIComponent(q.dataset.code):''),width:280,height:280})},
     ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
 }
+// Bewegung. Die Seite wird bei jeder Änderung neu aufgebaut, deshalb hier der Vergleich vorher/nachher:
+// Was blieb, gleitet an seinen neuen Platz, was neu ist, kommt herein, was weg ist, blendet aus
+const motion=(()=>{
+  const calm=matchMedia('(prefers-reduced-motion:reduce)'), AUS='cubic-bezier(.16,1,.3,1)';
+  let asked=0;
+  // Laufende Bewegungen merken: Baut Firebase die Seite mittendrin neu auf, laufen sie am neuen Element weiter
+  const live=new Map();
+  const play=(name,ms,find,run)=>{live.set(name,{t:performance.now(),ms,find,run}); const e=find(); if(e) run(e)};
+  const resume=()=>{
+    for(const [name,l] of live){
+      const t=performance.now()-l.t, e=t<l.ms&&l.find(); if(!e){live.delete(name); continue}
+      [].concat(l.run(e)||[]).forEach(a=>{if(a) a.currentTime=t});
+    }
+  };
+  const go=(e,frames,ms,o={})=>e?.animate?.(frames,{duration:ms,easing:AUS,...o});
+  const fade=(e,ms=150)=>go(e,[{opacity:0},{opacity:1}],ms,{easing:'ease-out'});
+  const page=()=>bar?tab:filter, near=q=>q.bottom>0&&q.top<innerHeight&&q.width>0;
+  const on=sel=>new Set([...app.querySelectorAll(sel)].map(e=>e.dataset.fav||e.dataset.toggle));
+  return {
+    calm:()=>calm.matches, go, fade,
+    // Der Gast oder die Bar hat gerade selbst etwas umsortiert, nur dann bewegen sich die Drink-Kacheln
+    ask(){asked=performance.now()},
+    before(){
+      const m=new Map();
+      app.querySelectorAll('[data-k]').forEach(e=>{const q=e.getBoundingClientRect(); m.set(e.dataset.k,{q,e,state:e.dataset.state})});
+      return {m,page:this.page,ready:this.ready,favs:on('.heart.on'),switches:on('.schalter[aria-checked=true]'),count:+(app.querySelector('.zahl')?.textContent||0)};
+    },
+    after(a){
+      this.page=page(); this.ready=logged&&got.orders;
+      if(document.hidden||!a.ready||!this.ready){live.clear(); return}
+      resume();
+      const moved=performance.now()-asked<400, same=a.page===this.page, still=new Set([...app.querySelectorAll('[data-k]')].map(e=>e.dataset.k));
+      const key=k=>()=>app.querySelector(`[data-k="${CSS.escape(k)}"]`);
+      const gone=same?[...a.m].filter(([k,o])=>k[0]==='b'&&!still.has(k)&&near(o.q)).slice(0,4):[];
+      app.querySelectorAll('[data-k]').forEach(e=>{
+        const k=e.dataset.k, old=a.m.get(k), drink=k[0]==='d', own=k[0]==='s';
+        if(!same&&!own) return;
+        const q=e.getBoundingClientRect(); if(!near(q)) return;
+        if(!old){
+          if(drink){if(moved) play('neu'+k,180,key(k),e=>fade(e,180))}
+          else if(calm.matches) play('neu'+k,150,key(k),e=>fade(e));
+          else play('neu'+k,340,key(k),e=>go(e,[{opacity:0,transform:'translateY(-14px) scale(.97)'},{opacity:1,transform:'none'}],340));
+          return;
+        }
+        if(old.state!==e.dataset.state&&e.dataset.state==='fertig') play('fertig'+k,900,key(k),e=>this.pour(e));
+        const x=old.q.left-q.left, y=old.q.top-q.top;
+        if(drink&&!moved||live.has('neu'+k)) return;
+        if(!near(old.q)){if(drink) play('neu'+k,180,key(k),e=>fade(e,180)); return}
+        if(calm.matches||Math.abs(x)+Math.abs(y)<2) return;
+        // Erst verschwindet die erledigte Karte, dann rücken die anderen nach
+        go(e,[{transform:`translate(${x}px,${y}px)`},{transform:'none'}],300,gone.length?{delay:110,fill:'backwards'}:{});
+      });
+      // Erledigte Bestellungen kurz ausblenden statt verschwinden lassen
+      gone.forEach(([,o])=>{
+        const g=o.e; g.classList.add('geist'); g.setAttribute('aria-hidden','true'); g.inert=true;
+        g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+        Object.assign(g.style,{left:o.q.left+'px',top:o.q.top+'px',width:o.q.width+'px',height:o.q.height+'px'});
+        document.body.append(g);
+        const end=()=>g.remove(), t=go(g,calm.matches?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.95)'}],120,{easing:'ease-in',fill:'forwards'});
+        t?t.onfinish=t.oncancel=end:end();
+      });
+      const n=+(app.querySelector('.zahl')?.textContent||0);
+      if(calm.matches) return;
+      if(n>a.count) play('zahl',260,()=>app.querySelector('.zahl'),e=>go(e,[{transform:'scale(1.45)'},{transform:'none'}],260));
+      on('.heart.on').forEach(x=>{if(!a.favs.has(x)&&moved) play('herz',300,()=>app.querySelector(`[data-fav="${CSS.escape(x)}"] svg`),e=>go(e,[{transform:'scale(.55)'},{transform:'none'}],300))});
+      if(moved) app.querySelectorAll('.schalter').forEach(e=>{
+        const was=a.switches.has(e.dataset.toggle), is=e.getAttribute('aria-checked')==='true'; if(was===is) return;
+        play('schalter'+e.dataset.toggle,180,()=>app.querySelector(`[data-toggle="${CSS.escape(e.dataset.toggle)}"] i`),i=>[
+          go(i,[{backgroundColor:was?'#1d5427':'#8a8073'},{}],180),i.animate?.([{transform:`translateX(${was?20:0}px)`},{}],{duration:180,easing:AUS,pseudoElement:'::after'})]);
+      });
+    },
+    // Fertig: Das Glas füllt sich, dann sitzt die Limette
+    pour(e){
+      if(calm.matches) return fade(e,250);
+      return [go(e.querySelector('.pegel'),[{transform:'translateY(19px)'},{transform:'translateY(5px)'}],750,{easing:'cubic-bezier(.3,0,.2,1)'}),
+        e.querySelector('.welle')?.animate?.([{transform:'none'},{transform:'translateX(-24px)'}],{duration:750,easing:'ease-out'}),
+        go(e.querySelector('.deko'),[{opacity:0,transform:'translateY(-9px) rotate(-25deg)'},{opacity:1,transform:'none'}],320,{delay:560,fill:'backwards'})];
+    },
+    reveal(e){if(e) calm.matches?fade(e):go(e,[{opacity:0,clipPath:'inset(0 0 100% 0 round 14px)'},{opacity:1,clipPath:'inset(0 0 0 0 round 14px)'}],240)}
+  };
+})();
+// iOS zeigt den gedrückten Zustand von Knöpfen nur, wenn die Seite auf Berührungen hört
+document.addEventListener('touchstart',()=>{},{passive:true});
 // Bibliotheken erst laden, wenn sie gebraucht werden
 const libs={};
 const loadLib=src=>libs[src]||=new Promise((ok,no)=>{const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=()=>{delete libs[src]; e.remove(); no(new Error('Der QR-Leser konnte nicht geladen werden. Bitte prüfe dein Internet.'))}; document.head.append(e)});
@@ -856,8 +976,16 @@ function beep(){
 let toastTimer;
 // Stilles Banner für Rückmeldungen auf eigene Eingaben
 function toast(text,ms=6000){
-  const t=document.getElementById('toast'); t.textContent=text; t.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,ms);
+  const t=document.getElementById('toast'), neu=t.hidden||t.dataset.weg; t.textContent=text; t.hidden=false; delete t.dataset.weg;
+  t.getAnimations?.().forEach(a=>a.cancel());
+  const y=bar&&logged?16:-16;
+  if(neu) motion.calm()?motion.fade(t):motion.go(t,[{opacity:0,transform:`translateY(${y}px)`},{opacity:1,transform:'none'}],260);
+  clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,ms);
+}
+function hideToast(){
+  const t=document.getElementById('toast'); if(t.hidden||t.dataset.weg) return; t.dataset.weg='1';
+  const a=motion.go(t,[{opacity:1},{opacity:0}],140,{easing:'ease-in'}), end=()=>{if(t.dataset.weg){t.hidden=true; delete t.dataset.weg}};
+  a?a.onfinish=end:end();
 }
 function notify(text){
   toast(text,10000);
@@ -902,7 +1030,8 @@ const bell=()=>{
     ?'<p><small>🔔 Für Benachrichtigungen: Teilen → „Zum Home-Bildschirm“ und die App von dort öffnen.'+(!bar&&localStorage.getItem('code')?' Dort einmal den QR-Code scannen oder den Party-Code eingeben: <b>'+esc(localStorage.getItem('code'))+'</b>':'')+'</small></p>':'';
 };
 // „Fertig“ an der Bar: erst nach 5 Sekunden melden, bis dahin rückgängig zu machen
-const pending=new Map();
+const pending=new Map(), pendingAt=new Map();
+const finish=id=>{pendingAt.set(id,Date.now()); pending.set(id,setTimeout(()=>commitDone(id),5000))};
 const commitDone=id=>{if(!pending.has(id)) return; clearTimeout(pending.get(id)); api.done(id); pending.delete(id)};
 const flushDone=()=>[...pending.keys()].forEach(commitDone);
 addEventListener('pagehide',flushDone);
@@ -1017,7 +1146,7 @@ function stylePicker(){
   return '<label class="mystyle">🎨 Mein Style <select data-mystyle><option value="auto">Wie die Bar</option>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${own===k?'selected':''}>${l}</option>`).join('')+'</select></label>';
 }
-document.getElementById('toast').addEventListener('click',e=>e.target.hidden=true);
+document.getElementById('toast').addEventListener('click',hideToast);
 app.addEventListener('change',e=>{
   const x=e.target.dataset.have; if(!x) return;
   e.target.checked?have.add(x.toLowerCase()):have.delete(x.toLowerCase()); saveHave();
@@ -1025,7 +1154,7 @@ app.addEventListener('change',e=>{
 document.getElementById('restore').addEventListener('change',e=>{const f=e.target.files[0]; e.target.value=''; if(f) restore(f)});
 app.addEventListener('change',e=>{
   if(e.target.dataset.sort===undefined) return;
-  sortBy=e.target.value; localStorage.setItem(sortKey,sortBy); render();
+  sortBy=e.target.value; localStorage.setItem(sortKey,sortBy); motion.ask(); render();
 });
 app.addEventListener('submit',e=>{
   e.preventDefault(); const f=e.target.elements;
@@ -1057,10 +1186,11 @@ function guestView(){
   // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
   const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
   const recent=mine.filter(o=>!o.rating&&!o.skip&&Date.now()-time(o)<864e5).slice(-5).reverse(), id=o=>esc(o.id);
+  const glas=o=>`<svg class="glas" viewBox="0 0 34 42" aria-hidden="true"><clipPath id="glas-${id(o)}"><path d="M5 7h24l-3 31H8z"/></clipPath><g clip-path="url(#glas-${id(o)})"><g class="pegel"><path class="saft welle" style="animation-delay:-${Date.now()%3200}ms" d="M0 3q6-4 12 0t12 0 12 0 12 0 12 0V44H0z"/></g></g><path class="rand" d="M4 5l3.4 34h19.2L30 5"/><g class="deko"><circle cx="28" cy="6" r="6" fill="#a9c94a" stroke="#4d7a1f" stroke-width="1.6"/><path d="M28 2v8M24.5 4l7 4M31.500 4l-7 4" stroke="#4d7a1f" stroke-width="1"/></g></svg>`;
   const row={
-    fertig:o=>`<div class="c fertig"><p><b>${esc(o.drink)}</b> ist fertig, bitte abholen!</p><button data-got="${id(o)}">Abgeholt</button></div>`,
-    offen:o=>`<div class="c"><p><b>${esc(o.drink)}</b> ist in Arbeit</p><button data-cancel="${id(o)}">Stornieren</button></div>`,
-    wie:o=>`<div class="c"><p>Wie war <b>${esc(o.drink)}</b>?</p><button class="zu" data-skip="${id(o)}" aria-label="${esc(o.drink)} nicht bewerten">${KREUZ}</button><div class="rate">${[3,2,1].map(v=>`<button data-rate="${v}" data-id="${id(o)}">${R[v].replace(' ','<br>')}</button>`).join('')}</div></div>`};
+    fertig:o=>`<div class="c fertig" data-k="s-${id(o)}" data-state="fertig"><div class="mit">${glas(o)}<p><b>${esc(o.drink)}</b> ist fertig, bitte abholen!</p></div><button data-got="${id(o)}">Abgeholt</button></div>`,
+    offen:o=>`<div class="c" data-k="s-${id(o)}" data-state="offen"><div class="mit">${glas(o)}<p><b>${esc(o.drink)}</b> ist in Arbeit</p></div><button data-cancel="${id(o)}">Stornieren</button></div>`,
+    wie:o=>`<div class="c" data-k="s-${id(o)}" data-state="wie"><p>Wie war <b>${esc(o.drink)}</b>?</p><button class="zu" data-skip="${id(o)}" aria-label="${esc(o.drink)} nicht bewerten">${KREUZ}</button><div class="rate">${[3,2,1].map(v=>`<button data-rate="${v}" data-id="${id(o)}">${R[v].replace(' ','<br>')}</button>`).join('')}</div></div>`};
   const is=o=>!o.done?'offen':o.got?'wie':'fertig';
   const rows=['fertig','offen','wie'].flatMap(k=>recent.filter(o=>is(o)===k).map(row[k])).join('');
   // Nach Mitteilungen erst fragen, wenn der Gast auf einen Drink wartet
@@ -1071,7 +1201,7 @@ function guestView(){
     +`<div class="panel" id="panel" ${panelOpen?'':'hidden'}><button data-mine="1" class="${onlyMine?'p':''}" aria-pressed="${onlyMine}">✓ Nur schon bestellte</button>${sortPicker()}${stylePicker()}</div>`;
   const card=r=>{
     const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
-    return `<div class="c${leer.length?' soldout':''}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
+    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
   return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
     +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
@@ -1125,23 +1255,23 @@ function ordersView(open,wait){
   // Zusammengefasst wird nach Bestellnummer: Was später dazukommt, ändert die Mengen im Glas nicht mehr
   for(const [n,ids] of mix){const l=open.filter(o=>ids.has(o.id)); if(l.length<2) mix.delete(n)}
   const free=n=>wait.filter(o=>o.drink===n&&!mix.get(n)?.has(o.id)).length, seen=new Set();
-  const undo='<p><b>✅ Wird als fertig gemeldet …</b></p>';
+  const undo=id=>`<p><b>✅ Wird als fertig gemeldet …</b></p><span class="frist" style="animation-delay:-${Math.round(Date.now()-(pendingAt.get(id)||Date.now()))}ms"></span>`;
   const card=o=>{
     const r=all().find(r=>r.n===o.drink), weg=pending.has(o.id), n=esc(o.drink), k=free(o.drink);
     if(mix.get(o.drink)?.has(o.id)){
       if(seen.has(o.drink)) return ''; seen.add(o.drink);
       const l=open.filter(x=>mix.get(o.drink).has(x.id)), names=new Map(), gone=l.every(x=>pending.has(x.id));
       l.forEach(x=>names.set(x.name,(names.get(x.name)||0)+1));
-      return `<div class="c bon"><div class="oben"><h2>${l.length}× ${n}</h2>${sinceTag(o.t)}</div><p class="wem">für ${[...names].map(([a,c])=>`<b>${esc(a)}</b>${c>1?' ('+c+'×)':''}`).join(', ')}</p><p class="mehr">Mengen für ${l.length} zusammen:</p>${r?list({z:r.z.map(z=>times(z,l.length))}):'<ul></ul>'}${gone?`${undo}<button class="f" data-undoneall="${n}">↩️ Rückgängig</button>`:`<button class="p f" data-doneall="${n}">Alle ${l.length} fertig</button><button class="f" data-unmix="${n}">Wieder einzeln</button>`}</div>`;
+      return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${l.length}× ${n}</h2>${sinceTag(o.t)}</div><p class="wem">für ${[...names].map(([a,c])=>`<b>${esc(a)}</b>${c>1?' ('+c+'×)':''}`).join(', ')}</p><p class="mehr">Mengen für ${l.length} zusammen:</p>${r?list({z:r.z.map(z=>times(z,l.length))}):'<ul></ul>'}${gone?`${undo(o.id)}<button class="f" data-undoneall="${n}">↩️ Rückgängig</button>`:`<button class="p f" data-doneall="${n}">Alle ${l.length} fertig</button><button class="f" data-unmix="${n}">Wieder einzeln</button>`}</div>`;
     }
-    return `<div class="c bon"><div class="oben"><h2>${n}</h2>${sinceTag(o.t)}</div><p class="wem">für <b>${esc(o.name)}</b></p>${r?list(r):'<ul></ul>'}${weg?`${undo}<button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>${k>1?`<button class="f" data-mix="${n}">${k}× offen: zusammen mixen</button>`:''}`}</div>`};
+    return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${n}</h2>${sinceTag(o.t)}</div><p class="wem">für <b>${esc(o.name)}</b></p>${r?list(r):'<ul></ul>'}${weg?`${undo(o.id)}<button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>${k>1?`<button class="f" data-mix="${n}">${k}× offen: zusammen mixen</button>`:''}`}</div>`};
   return (wait.length?`<p class="lage"><b>${wait.length} offen</b>, die älteste <span data-seit="${Number(wait[0].t)||0}">${since(wait[0].t)}</span></p>`:'')+'<div class="g">'+open.map(card).join('')+'</div>';
 }
 function recipesView(){
   const form=newOpen?'<div class="c schmal"><h2>Neues Rezept</h2><label class="feld">Name<input id="rn" maxlength="60"></label><label class="feld">Art<select id="rk"><option>Cocktail</option><option>Mocktail</option></select></label><label class="feld">Zutaten, eine pro Zeile<textarea id="rz" rows="5" placeholder="4 cl Gin"></textarea></label><div class="aktionen"><button data-newrecipe="1">Abbrechen</button><button class="p" data-add="1">Speichern</button></div></div>':'';
   const card=r=>{
     const n=esc(r.n), on=!menu.off.includes(r.n), foto=!!photos[r.n];
-    return `<div class="c${on?'':' versteckt'}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p>
+    return `<div class="c${on?'':' versteckt'}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p>
     <button class="schalter" role="switch" aria-checked="${on}" data-toggle="${n}" aria-label="${n} auf der Karte">${on?'Auf der Karte':'Ausgeblendet'}<i></i></button>
     <div class="aktionen"><button data-edit="${n}" aria-label="${n} bearbeiten">Bearbeiten</button><button data-shoot="${n}" aria-label="${foto?'Neues Foto':'Foto'} für ${n}">${foto?'Neues Foto':'Foto hinzufügen'}</button>${foto?`<button data-unshoot="${n}" aria-label="Foto von ${n} entfernen">Foto entfernen</button>`:''}${menu.own.some(o=>o.n===r.n)?`<button data-delrecipe="${n}">Rezept löschen</button>`:''}</div></div>`};
   return `<div class="leiste"><input id="q" type="search" aria-label="Rezepte durchsuchen" placeholder="🔍 Drink oder Zutat">${sortPicker()}${newOpen?'':'<button class="p" data-newrecipe="1">Neues Rezept</button>'}</div>${form}<div class="g">${sorted(all()).map(card).join('')}</div><div id="none" class="c leer" hidden></div>`;
@@ -1149,6 +1279,7 @@ function recipesView(){
 app.addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset; if(!d) return;
   if(d.reload) return location.reload();
+  if(d.spirit!==undefined||d.mine||d.toggle||d.reset||d.fav) motion.ask();
   if(d.scan) return scan();
   const val=id=>document.getElementById(id).value.trim();
   if(d.spirit!==undefined){spirit=d.spirit;render()}
@@ -1162,7 +1293,7 @@ app.addEventListener('click',async e=>{
   }
   if(d.backup) backup();
   if(d.restore) document.getElementById('restore').click();
-  if(d.newrecipe){newOpen=!newOpen; render(); if(newOpen) document.getElementById('rn').focus()}
+  if(d.newrecipe){newOpen=!newOpen; render(); if(newOpen){const e=document.getElementById('rn'); e.focus(); motion.reveal(e.closest('.c'))}}
   if(d.out){const k=d.out.toLowerCase(), o=menu.out||=[], i=o.indexOf(k); i<0?o.push(k):o.splice(i,1); api.save(); render()}
   if(d.outmode){menu.outMode=d.outmode; api.save(); render()}
   if(d.clearhave&&have.size&&await ask('Alle '+have.size+' Haken entfernen?','Entfernen')){have.clear();saveHave();render()}
@@ -1196,12 +1327,12 @@ app.addEventListener('click',async e=>{
     try{await api.cancel(m.id); mine=mine.filter(x=>x.id!==m.id); merken(); toast(m.drink+' ist storniert.')}
     catch(x){console.log(x.message); if(!meins(m.id)) mine.push(m); merken(); ask('Stornieren geht nicht mehr. Bitte sag an der Bar Bescheid.','OK',false)}
   }
-  if(d.panel){panelOpen=!panelOpen; render()}
+  if(d.panel){panelOpen=!panelOpen; render(); if(panelOpen) motion.reveal(document.getElementById('panel'))}
   if(d.reset){document.getElementById('q').value=''; spirit=''; onlyMine=false; render()}
-  if(d.done&&!pending.has(d.done)){pending.set(d.done,setTimeout(()=>commitDone(d.done),5000)); render()}
+  if(d.done&&!pending.has(d.done)){finish(d.done); render()}
   if(d.mix){mix.set(d.mix,new Set(orders.filter(o=>!o.done&&o.drink===d.mix&&!pending.has(o.id)).map(o=>o.id))); render()}
   if(d.unmix){mix.delete(d.unmix); render()}
-  if(d.doneall){for(const id of mix.get(d.doneall)||[]) if(!pending.has(id)&&orders.some(o=>o.id===id&&!o.done)) pending.set(id,setTimeout(()=>commitDone(id),5000)); render()}
+  if(d.doneall){for(const id of mix.get(d.doneall)||[]) if(!pending.has(id)&&orders.some(o=>o.id===id&&!o.done)) finish(id); render()}
   if(d.undoneall){for(const id of mix.get(d.undoneall)||[]){clearTimeout(pending.get(id)); pending.delete(id)} render()}
   if(d.undone){clearTimeout(pending.get(d.undone)); pending.delete(d.undone); render()}
   if(d.setcode){
@@ -1230,7 +1361,7 @@ app.addEventListener('click',async e=>{
     const name=await guestName('Wer speichert den Lieblingsdrink?','Speichern'); if(!name) return;
     const id=favId(name), old=favs[id]?.drink;
     if(old===d.fav) api.fav(id,null);
-    else if(!old||await ask('Dein Liebling ist bisher „'+old+'“. Zu „'+d.fav+'“ wechseln?','Wechseln')) api.fav(id,{name,drink:d.fav});
+    else if(!old||await ask('Dein Liebling ist bisher „'+old+'“. Zu „'+d.fav+'“ wechseln?','Wechseln')) {motion.ask(); api.fav(id,{name,drink:d.fav})}
   }
   if(d.edit) editRecipe(d.edit);
   if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
