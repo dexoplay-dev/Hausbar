@@ -314,13 +314,19 @@ async function cloud(){
   const v='https://www.gstatic.com/firebasejs/12.0.0/';
   const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(v+'firebase-'+m+'.js')));
   // Eigener Name für Gäste, sonst würde ihre Anmeldung das Bar-Login im selben Browser ersetzen
-  const a=bar?A.initializeApp(firebaseConfig):A.initializeApp(firebaseConfig,'gast'), db=F.initializeFirestore(a,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}), auth=U.getAuth(a);
+  const a=bar?A.initializeApp(firebaseConfig):A.initializeApp(firebaseConfig,'gast'), db=F.getFirestore(a), auth=U.getAuth(a);
   const mref=F.doc(db,'menu','main'), seen={};
-  // Erst kommt der Zwischenspeicher, dann der Server. Reine Statuswechsel ohne neue Daten zeichnen nicht neu
+  // Bewusst ohne dauerhaften Zwischenspeicher: iOS trennt ihn im Hintergrund, danach kämen keine Bestellungen mehr an.
+  // Reste einer früheren Version entfernen
+  try{indexedDB.deleteDatabase('firestore/'+a.name+'/'+firebaseConfig.projectId+'/main')}catch(e){}
+  // Reine Statuswechsel ohne neue Daten zeichnen nicht neu
   const sync=(ref,key,cb,err=e=>{if(logged) fail(e)})=>{let first=true; return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
     const fresh=!s.metadata.fromCache&&!got[key]; if(fresh) got[key]=true;
     if(!first&&!fresh&&s.docChanges&&!s.docChanges().length) return;
-    first=false; cb(s); render()},err)};
+    first=false;
+    try{cb(s)}catch(e){console.error(e)} render()},
+    // Ein Fehler beendet den Datenstrom endgültig, deshalb später neu aufbauen
+    e=>{err(e); if(e.code!=='permission-denied') setTimeout(restart,5000)})};
   const listen=()=>[
     sync(mref,'menu',s=>{menu=newMenu(s.data())}),
     // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
@@ -347,7 +353,37 @@ async function cloud(){
       else codeMsg=e.code==='auth/too-many-requests'?'Zu viele Versuche. Bitte warte ein paar Minuten.':'Anmelden hat nicht geklappt. Bitte prüfe dein Internet und versuche es nochmal.';
       return false}
   };
-  let stops=[];
+  let stops=[], begin=()=>{};
+  const restart=()=>{if(logged) begin()};
+  // Zurück aus dem Hintergrund oder wieder online: Verbindung frisch aufbauen
+  let fresh=0;
+  const reconnect=async()=>{
+    if(!logged||Date.now()-fresh<3000) return; fresh=Date.now();
+    try{await F.disableNetwork(db)}catch(e){console.log(e.message)}
+    try{await F.enableNetwork(db)}catch(e){console.log(e.message)}
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) reconnect()});
+  addEventListener('pageshow',e=>{if(e.persisted) reconnect()});
+  addEventListener('online',reconnect);
+  // Sicherheitsnetz an der Bar: offene Bestellungen direkt beim Server abfragen und vergleichen.
+  // Weichen sie zweimal ab, neu verbinden, beim dritten Mal die Seite neu laden
+  const WATCH_MS=30000; let off=0;
+  const check=async()=>{
+    if(!logged||document.hidden||!got.orders||restoring) return;
+    try{
+      const q=await fetch('https://firestore.googleapis.com/v1/projects/'+firebaseConfig.projectId+'/databases/(default)/documents:runQuery',{method:'POST',
+        headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken(),'Content-Type':'application/json'},
+        body:JSON.stringify({structuredQuery:{select:{fields:[{fieldPath:'done'}]},from:[{collectionId:'orders'}],where:{fieldFilter:{field:{fieldPath:'done'},op:'EQUAL',value:{booleanValue:false}}}}})});
+      if(!q.ok) return;
+      const key=l=>l.sort().join(), there=key((await q.json()).filter(d=>d.document).map(d=>d.document.name.split('/').pop()));
+      if(there===key(orders.filter(o=>!o.done).map(o=>o.id))){off=0; return}
+      off++; console.log('Abgleich: Bestellungen weichen ab ('+off+')');
+      if(off===2) reconnect();
+      // Nicht neu laden, während jemand etwas eingibt
+      if(off>2&&!document.querySelector('dialog[open]')&&!newOpen&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) location.reload();
+    }catch(e){console.log('Abgleich:',e.message)}
+  };
+  if(bar) setInterval(check,WATCH_MS);
   U.onAuthStateChanged(auth,async u=>{
     stops.forEach(f=>f()); stops=[]; for(const id in seen){seen[id](); delete seen[id]}
     if(!u) logged=false;
@@ -358,7 +394,11 @@ async function cloud(){
     }
     if(auth.currentUser?.uid!==u?.uid) return;
     authReady=true; logged=!!u;
-    if(u){stops=listen(); if(!bar) mine.forEach(o=>watch(o.id)); enablePush()}
+    begin=()=>{
+      stops.forEach(f=>f()); for(const id in seen){seen[id](); delete seen[id]}
+      stops=listen(); if(!bar) mine.forEach(o=>watch(o.id));
+    };
+    if(u){begin(); enablePush()}
     render();
   });
   return {
@@ -774,7 +814,7 @@ function toast(text,ms=6000){
 }
 function notify(text){
   toast(text,10000);
-  beep(); navigator.vibrate?.(200);
+  try{beep(); navigator.vibrate?.(200)}catch(e){console.log(e.message)}
   // Mit Push kommt die Systemmitteilung vom Worker, sonst wäre sie doppelt
   if(!pushSub&&window.Notification&&Notification.permission==='granted')
     sw?.ready.then(r=>r.showNotification('Hausbar',{body:text,icon:'icon-192.png'})).catch(()=>{});
