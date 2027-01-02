@@ -327,10 +327,49 @@ async function cloud(){
     try{cb(s)}catch(e){console.error(e)} render()},
     // Ein Fehler beendet den Datenstrom endgültig, deshalb später neu aufbauen
     e=>{err(e); if(e.code!=='permission-denied') setTimeout(restart,5000)})};
+  // Direkte Abfrage beim Server, unabhängig vom Datenstrom
+  const ROOT='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
+  const rest=async(path,body)=>{
+    const q=await fetch('https://firestore.googleapis.com/v1/'+ROOT+path,{method:'POST',
+      headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!q.ok) throw new Error('Firestore '+q.status); return q.json();
+  };
+  // Fotos liegen in einem eigenen Speicher auf dem Gerät. Der Server nennt nur Kennung und Änderungszeit,
+  // geladen werden allein neue und geänderte. Geht der Speicher verloren, wird einfach neu geladen
+  const STORE='hausbar-fotos-'+(bar?'bar':'gast'), KEY='fotos.json';
+  const soon=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Fotospeicher antwortet nicht')),3000))]);
+  let fotos=null, fotoJob=null, fotoAgain=false, fotoTime=0;
+  const showPhotos=()=>{
+    photos=Object.create(null);
+    // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
+    for(const [id,f] of Object.entries(fotos)) try{const k=decodeURIComponent(id); if(!RENAMED[k]||!photos[RENAMED[k]]) photos[neu(k)]=f.data}catch(e){}
+    render();
+  };
+  const loadPhotos=()=>{
+    if(fotoJob){fotoAgain=true; return fotoJob}
+    return fotoJob=(async()=>{
+      try{
+        if(!fotos){
+          try{fotos=await soon((async()=>(await (await caches.open(STORE)).match(KEY))?.json())())}catch(e){console.log(e.message)}
+          if(fotos&&typeof fotos==='object') showPhotos(); else fotos={};
+        }
+        const list=(await rest(':runQuery',{structuredQuery:{select:{fields:[{fieldPath:'__name__'}]},from:[{collectionId:'photos'}]}})).filter(d=>d.document).map(d=>({id:d.document.name.split('/').pop(),name:d.document.name,t:d.document.updateTime}));
+        const next={}, load=[];
+        for(const d of list) fotos[d.id]?.t===d.t?next[d.id]=fotos[d.id]:load.push(d.name);
+        const changed=load.length||Object.keys(fotos).length!==list.length;
+        for(let i=0;i<load.length;i+=10) for(const x of await rest(':batchGet',{documents:load.slice(i,i+10)}))
+          if(x.found?.fields?.data) next[x.found.name.split('/').pop()]={t:x.found.updateTime,data:x.found.fields.data.stringValue};
+        if(!logged) return;
+        fotos=next; fotoTime=Date.now(); const first=!got.photos; got.photos=true;
+        if(changed||first) showPhotos();
+        if(changed) try{await soon((async()=>(await caches.open(STORE)).put(KEY,new Response(JSON.stringify(fotos))))())}catch(e){console.log(e.message)}
+      }catch(e){console.log('Fotos:',e.message); if(!got.photos) setTimeout(()=>{if(logged) loadPhotos()},5000)}
+      finally{fotoJob=null; if(fotoAgain){fotoAgain=false; loadPhotos()}}
+    })();
+  };
+  setInterval(()=>{if(logged&&!document.hidden) loadPhotos()},600000);
   const listen=()=>[
     sync(mref,'menu',s=>{menu=newMenu(s.data())}),
-    // Einträge mit ungültiger Kennung überspringen, sonst fehlen allen Gästen die Fotos
-    sync(F.collection(db,'photos'),'photos',s=>{photos=Object.create(null);s.docs.forEach(d=>{try{const k=decodeURIComponent(d.id); if(!RENAMED[k]||!photos[RENAMED[k]]) photos[neu(k)]=d.data().data}catch(e){}})}),
     // Fehler hier still lassen, falls die Regel noch fehlt
     sync(F.collection(db,'favorites'),'favs',s=>{favs={};s.docs.forEach(d=>{const f=d.data(); favs[d.id]={...f,drink:neu(f.drink)}})},e=>{got.favs=true;console.log(e.message);render()}),
     sync(F.collection(db,'orders'),'orders',s=>{
@@ -361,6 +400,7 @@ async function cloud(){
     if(!logged||Date.now()-fresh<3000) return; fresh=Date.now();
     try{await F.disableNetwork(db)}catch(e){console.log(e.message)}
     try{await F.enableNetwork(db)}catch(e){console.log(e.message)}
+    if(Date.now()-fotoTime>120000) loadPhotos();
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) reconnect()});
   addEventListener('pageshow',e=>{if(e.persisted) reconnect()});
@@ -371,11 +411,8 @@ async function cloud(){
   const check=async()=>{
     if(!logged||document.hidden||!got.orders||restoring) return;
     try{
-      const q=await fetch('https://firestore.googleapis.com/v1/projects/'+firebaseConfig.projectId+'/databases/(default)/documents:runQuery',{method:'POST',
-        headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken(),'Content-Type':'application/json'},
-        body:JSON.stringify({structuredQuery:{select:{fields:[{fieldPath:'done'}]},from:[{collectionId:'orders'}],where:{fieldFilter:{field:{fieldPath:'done'},op:'EQUAL',value:{booleanValue:false}}}}})});
-      if(!q.ok) return;
-      const key=l=>l.sort().join(), there=key((await q.json()).filter(d=>d.document).map(d=>d.document.name.split('/').pop()));
+      const open=await rest(':runQuery',{structuredQuery:{select:{fields:[{fieldPath:'done'}]},from:[{collectionId:'orders'}],where:{fieldFilter:{field:{fieldPath:'done'},op:'EQUAL',value:{booleanValue:false}}}}});
+      const key=l=>l.sort().join(), there=key(open.filter(d=>d.document).map(d=>d.document.name.split('/').pop()));
       if(there===key(orders.filter(o=>!o.done).map(o=>o.id))){off=0; return}
       off++; console.log('Abgleich: Bestellungen weichen ab ('+off+')');
       if(off===2) reconnect();
@@ -386,7 +423,7 @@ async function cloud(){
   if(bar) setInterval(check,WATCH_MS);
   U.onAuthStateChanged(auth,async u=>{
     stops.forEach(f=>f()); stops=[]; for(const id in seen){seen[id](); delete seen[id]}
-    if(!u) logged=false;
+    if(!u){logged=false; fotos=null; try{caches.delete(STORE)}catch(e){}}
     if(!bar&&(linkCode||!u)){
       const c=linkCode||localStorage.getItem('code'); linkCode='';
       // Bei Erfolg meldet sich onAuthStateChanged erneut, außer der Gast war schon angemeldet
@@ -395,6 +432,7 @@ async function cloud(){
     if(auth.currentUser?.uid!==u?.uid) return;
     authReady=true; logged=!!u;
     begin=()=>{
+      loadPhotos();
       stops.forEach(f=>f()); for(const id in seen){seen[id](); delete seen[id]}
       stops=listen(); if(!bar) mine.forEach(o=>watch(o.id));
     };
@@ -412,12 +450,21 @@ async function cloud(){
     rate:(id,v)=>F.updateDoc(F.doc(db,'orders',id),{rating:v}).catch(fail),
     del:id=>F.deleteDoc(F.doc(db,'orders',id)).catch(fail),
     fav:(id,v)=>(v?F.setDoc(F.doc(db,'favorites',id),v):F.deleteDoc(F.doc(db,'favorites',id))).catch(fail),
-    photo:(n,data)=>(data?F.setDoc(pref(n),{data}):Promise.all([n,...Object.keys(RENAMED).filter(k=>RENAMED[k]===n)].map(k=>F.deleteDoc(pref(k))))).catch(fail),
+    photo:async(n,data)=>{
+      try{
+        if(data) await F.setDoc(pref(n),{data});
+        else await Promise.all([n,...Object.keys(RENAMED).filter(k=>RENAMED[k]===n)].map(k=>F.deleteDoc(pref(k))));
+      }catch(e){return fail(e)}
+      // Sofort zeigen, danach mit dem Server abgleichen
+      if(data) photos[n]=data; else delete photos[n];
+      render(); return loadPhotos();
+    },
     cancel:id=>F.deleteDoc(F.doc(db,'orders',id)),
     save:()=>got.menu?F.setDoc(mref,menu).catch(fail):ask('Die Karte ist noch nicht geladen. Bitte gleich nochmal versuchen.','OK',false),
     restore:async d=>{
       await F.setDoc(mref,d.menu);
       for(const [n,data] of Object.entries(d.photos)) await F.setDoc(pref(n),{data});
+      loadPhotos();
       for(const [id,v] of Object.entries(d.favs)) await F.setDoc(F.doc(db,'favorites',id),v);
       // Die Regeln erlauben neue Bestellungen nur als „offen“, Status und Bewertung folgen danach
       for(const {id,done,rating,...o} of d.orders){
