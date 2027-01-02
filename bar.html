@@ -62,7 +62,7 @@ nav button{border-radius:23px}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .stand{display:grid;gap:8px;margin:0 0 14px}
 .stand .c{margin:0;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
-.stand p{margin:0;flex:1 1 150px;overflow-wrap:anywhere}
+.stand p{margin:0;flex:1 1 110px;overflow-wrap:anywhere}
 .stand .rate{flex:1 1 100%}
 .stand .f{margin:0}
 .stand .fertig{background:#e3f0e4;color:#1d5427;border:2px solid #1d5427;font-size:19px}
@@ -217,6 +217,8 @@ body:has(.kopf) #toast{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
 body:has(.kopf) #deco svg{max-height:76px}
 [data-style] .g .bon::after{content:none}
 [data-style] .g .bon h2{padding-right:0}
+/* Handy: rechter Rand läuft aus, damit man sieht, dass weitere Reiter kommen */
+@media(max-width:799px){.kopf .wisch{padding-right:44px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}.kopf .wisch button{padding:10px}}
 .lage{margin:0 0 10px;font-size:18px}
 .bon h2{font-size:24px}
 .bon .oben{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -237,7 +239,8 @@ body:has(.kopf) #deco svg{max-height:76px}
 .personen .zu{flex:none}
 .leiste{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
 .leiste input{flex:1 1 220px;min-width:0}
-.leiste .mystyle{margin:0}
+.leiste .mystyle{margin:0;flex:0 1 auto;min-width:0}
+@media(max-width:599px){.leiste input{flex-basis:100%}.leiste .mystyle{flex:1 1 180px}.leiste .mystyle select{flex:1 1 90px}}
 .aktionen{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .aktionen button{flex:1 1 auto;padding:10px 12px}
 .schalter{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:6px 0;border:0;background:none;text-align:left}
@@ -1044,7 +1047,11 @@ app.addEventListener('click',async e=>{
   if(d.mine){onlyMine=!onlyMine;render()}
   if(d.filter){filter=d.filter; if(filter!=='history')kind=filter; render(); scrollTo(0,0)}
   if(d.page){filter=kind;render();scrollTo(0,0)}
-  if(d.tab){tab=d.tab;render()}
+  if(d.tab){
+    tab=d.tab; render(); scrollTo(0,0);
+    // Gewählten Reiter in die Mitte holen, dann sieht man auch seine Nachbarn
+    const n=app.querySelector('.kopf .wisch'), b=n?.querySelector('[aria-current]'); if(b) n.scrollLeft+=b.getBoundingClientRect().left-(innerWidth-b.offsetWidth)/2;
+  }
   if(d.backup) backup();
   if(d.restore) document.getElementById('restore').click();
   if(d.newrecipe){newOpen=!newOpen; render(); if(newOpen) document.getElementById('rn').focus()}
