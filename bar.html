@@ -29,7 +29,6 @@ button{cursor:pointer}
 .g .c{margin:0;display:flex;flex-direction:column}
 .g .c ul,.zutaten{flex:1}
 .zutaten{margin:6px 0 10px;line-height:1.5}
-.zutaten>span{display:inline-block;max-width:100%}
 :root:not([data-style]) :is(h1,h2){font-family:'Young Serif','Young Ersatz',Georgia,serif;font-weight:400}
 
 h2.gross{margin:.6em 0 .4em;font-size:var(--t-ruf)}
@@ -298,8 +297,10 @@ button,summary{line-height:1.25}
 .zutaten .menge{opacity:.72}
 :is(.versteckt,.soldout) .menge{opacity:1}
 small{font-size:var(--t-klein)}
-.bon ul{list-style:none;padding:0}
-.bon li{display:flex;gap:.55em}
+.bon ul,.zutaten{list-style:none;padding:0}
+.bon li,.zutaten li{display:flex;gap:.55em}
+.zutaten li>span{min-width:0;overflow-wrap:anywhere}
+.zutaten .menge{flex:none;width:2.9em;text-align:right;white-space:nowrap}
 .bon .menge{flex:none;width:2.9em;text-align:right;font-weight:600;white-space:nowrap}
 /* Raum. eng: gehört zusammen · nah: gleiche Gruppe · normal: Kacheln untereinander · gruppe: neuer Abschnitt */
 :root{--r-eng:4px;--r-nah:8px;--r-normal:12px;--r-gruppe:20px}
@@ -688,8 +689,7 @@ let spirit='', onlyMine=false;
 const has=r=>!spirit||new RegExp('\\b('+S[spirit]+')\\b','i').test(r.z.join(' '));
 // „3 cl Gin“ → Menge und Zutat getrennt. Ohne klare Menge bleibt der Text, wie er ist
 const split=z=>{const m=z.match(/^\s*((?:\d[\d.,]*[½¼¾]?|[½¼¾])(?:\s*[–-]\s*\d[\d.,]*)?(?:\s*(?:cl|ml|l|bl|el|tl|g)(?![a-zäöü]))?)\s+(.+)$/i); return m&&!/^\s*50\s*\/\s*50/.test(z)?[m[1],m[2]]:['',z]};
-const list=r=>'<ul>'+r.z.map(z=>{const [m,n]=split(z); return `<li><span class="menge">${esc(m)}</span> <span>${esc(n)}</span></li>`}).join('')+'</ul>';
-const line=r=>r.z.map((z,i)=>{const [m,n]=split(z); return `<span>${m?`<span class="menge">${esc(m)}</span> `:''}${esc(n)}${i<r.z.length-1?' ·':''}</span>`}).join(' ');
+const list=(r,art='')=>`<ul class="${art}">`+r.z.map(z=>{const [m,n]=split(z); return `<li><span class="menge">${esc(m)}</span> <span>${esc(n)}</span></li>`}).join('')+'</ul>';
 const tabs=(items,cur,key)=>'<nav>'+items.map(([v,l])=>`<button data-${key}="${v}" class="${v===cur?'p':''}" aria-pressed="${v===cur}">${l}</button>`).join('')+'</nav>';
 const icon=p=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const HERZ=icon('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'), KAMERA=icon('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>'), REGLER=icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), KREUZ=icon('<path d="M6 6l12 12M18 6L6 18"/>'), TONNE=icon('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>');
@@ -1294,7 +1294,7 @@ function guestView(){
     +`<div class="panel" id="panel" ${panelOpen?'':'hidden'}><button data-mine="1" class="${onlyMine?'p':''}" aria-pressed="${onlyMine}">✓ Nur schon bestellte</button>${sortPicker()}${stylePicker()}</div>`;
   const card=r=>{
     const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
-    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${line(r)}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
+    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}${list(r,'zutaten')}<div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
   return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside>`+`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`+`<div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
     +`<main>${hist?'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
@@ -1370,7 +1370,7 @@ function recipesView(){
   const form=newOpen?'<div class="c schmal"><h2>Neues Rezept</h2><label class="feld">Name<input id="rn" maxlength="60"></label><label class="feld">Art<select id="rk"><option>Cocktail</option><option>Mocktail</option></select></label><label class="feld">Zutaten, eine pro Zeile<textarea id="rz" rows="5" placeholder="4 cl Gin"></textarea></label><div class="aktionen"><button data-newrecipe="1">Abbrechen</button><button class="p" data-add="1">Speichern</button></div></div>':'';
   const card=r=>{
     const n=esc(r.n), on=!menu.off.includes(r.n), foto=!!photos[r.n];
-    return `<div class="c${on?'':' versteckt'}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}<p class="zutaten">${line(r)}</p>
+    return `<div class="c${on?'':' versteckt'}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><h2>${n}</h2>${img(r.n)}${list(r,'zutaten')}
     <button class="schalter" role="switch" aria-checked="${on}" data-toggle="${n}" aria-label="${n} auf der Karte">${on?'Auf der Karte':'Ausgeblendet'}<i></i></button>
     <div class="aktionen"><button data-edit="${n}" aria-label="${n} bearbeiten">Bearbeiten</button><button data-shoot="${n}" aria-label="${foto?'Neues Foto':'Foto'} für ${n}">${foto?'Neues Foto':'Foto hinzufügen'}</button>${foto?`<button data-unshoot="${n}" aria-label="Foto von ${n} entfernen">Foto entfernen</button>`:''}${menu.own.some(o=>o.n===r.n)?`<button data-delrecipe="${n}">Rezept löschen</button>`:''}</div></div>`};
   return `<div class="leiste"><input id="q" type="search" aria-label="Rezepte durchsuchen" placeholder="🔍 Drink oder Zutat">${sortPicker()}${newOpen?'':'<button class="p" data-newrecipe="1">Neues Rezept</button>'}</div>${form}<div class="g">${sorted(all()).map(card).join('')}</div><div id="none" class="c leer" hidden></div>`;
