@@ -135,7 +135,8 @@ dialog form{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .head h2{margin:0}
 [data-style] .g .c .head h2{padding-right:0}
-[data-style] .head{padding-right:52px}
+[data-style] .head{padding-right:42px;gap:6px}
+[data-style] .g .c:has(.head)::after{width:38px;right:8px}
 .heart{flex:none;width:44px;height:44px;min-height:0;margin-left:auto;padding:0;display:grid;place-items:center;border-radius:22px}
 /* Foto-Bearbeitung, am Handy bildschirmfüllend */
 #crop{padding:0;border:0;background:#17120f;color:#fff;overflow:hidden;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0}
@@ -272,8 +273,6 @@ dialog[open]::backdrop{animation:blende .15s}
 .stand .mit p{flex:1 1 0;min-width:0}
 .glas{flex:none;width:34px;height:42px;overflow:visible}
 .glas .rand{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
-.glas .saft{fill:#d9782d}
-[data-style] .glas .saft{fill:var(--acc)}
 .glas .pegel{transform:translateY(19px)}
 .fertig .glas .pegel{transform:translateY(5px)}
 .glas .welle{animation:schwapp 3.2s linear infinite}
@@ -281,6 +280,27 @@ dialog[open]::backdrop{animation:blende .15s}
 @keyframes schwapp{to{transform:translateX(-24px)}}
 .glas .deko{opacity:0}
 .fertig .glas .deko{opacity:1}
+/* Kleines Glas neben dem Drinknamen, solange es kein Foto gibt */
+.head .glas{width:24px;height:30px}
+.glas .rand{stroke-width:2.2}
+/* Wie immer? */
+.stand .immer{flex-wrap:nowrap;gap:8px;padding-right:6px}
+.stand .immer .mit{flex:1 1 0;gap:10px}
+.stand .immer .p{flex:0 1 auto;padding:8px 14px;line-height:1.2}
+.stand .immer .zu{flex:none;width:36px}
+/* Barregal: jedes probierte Glas ist gefüllt */
+.regal{margin:0 0 14px}
+.regal summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none}
+.regal summary::-webkit-details-marker{display:none}
+.regal summary h2{margin:0}
+.regal p{margin:2px 0 8px}
+.regal .probe{display:flex;gap:6px;padding:2px 0 0;overflow:hidden}
+.regal[open] .probe{display:none}
+.regal .bretter{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:0}
+.regal .bretter button{display:grid;place-items:end center;height:52px;min-height:0;padding:4px 2px 5px;border:0;border-bottom:3px solid #b98a5a;border-radius:0;background:none}
+[data-style] .regal .bretter button{background:none;border-color:var(--line)}
+.regal .glas{width:27px;height:34px}
+.regal .leeres{opacity:.5}
 /* Restzeit für „Rückgängig“ */
 .frist{display:block;height:5px;margin:0 0 10px;border-radius:3px;background:#1d5427;transform-origin:left;animation:frist 5s linear forwards}
 [data-style] .frist{background:var(--acc)}
@@ -303,6 +323,7 @@ dialog[open]{animation-name:blende}
 <dialog id="scan" aria-labelledby="scantext"><div class="bild"><video playsinline muted></video></div><p id="scantext" role="status"></p><div class="unten"><button id="scanfoto">🖼️ Stattdessen Foto aufnehmen</button><button id="scanno">Abbrechen</button></div></dialog>
 <input id="scanfile" type="file" accept="image/*" capture="environment" hidden>
 <div id="toast" role="status" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="farben"><clipPath id="glasform"><path d="M5 7h24l-3 31H8z"/></clipPath></defs></svg>
 <input type="file" id="restore" accept=".json,application/json" hidden>
 <div id="app">Lädt …</div>
 <div id="foot" aria-hidden="true"></div>
@@ -598,6 +619,9 @@ function ding(n){
   const weg=loaded?orders.filter(o=>!o.done&&!removed.has(o.id)&&!n.some(x=>x.id===o.id)):[];
   weg.forEach(o=>{clearTimeout(pending.get(o.id)); pending.delete(o.id)});
   if(weg.length) notify('❌ Storniert: '+weg.map(o=>o.drink+' für '+o.name).join(', '));
+  // Lob kommt leise an und verdrängt nie eine Bestellung
+  const love=loaded&&!restoring?n.filter(o=>o.rating===3&&orders.some(x=>x.id===o.id&&x.rating!==3)):[];
+  if(love.length&&!neu.length&&!weg.length&&document.getElementById('toast').hidden) toast('😍 '+love[0].name+' findet '+love[0].drink+' super.',5000);
   if(loaded&&!restoring&&neu.length) notify('🍸 Neue Bestellung: '+neu.map(o=>o.drink+' für '+o.name).join(', '));
   loaded=true;
 }
@@ -1173,7 +1197,46 @@ const since=t=>{const m=waited(t); return m<1?'gerade eben':m<60?'seit '+m+' Min
 const sinceTag=t=>`<span class="seit${waited(t)>=LANG?' lang':''}" data-seit="${Number(t)||0}">${since(t)}</span>`;
 if(bar) setInterval(()=>app.querySelectorAll('[data-seit]').forEach(e=>{const t=+e.dataset.seit; e.textContent=since(t); e.classList.toggle('lang',waited(t)>=LANG&&e.classList.contains('seit'))}),20000);
 const sending=new Set(); // Drinks, deren Bestellung gerade unterwegs ist
-let panelOpen=false;
+// Farbe eines Drinks aus seinen Zutaten: [Muster, Farbe, Farbkraft]. Klares wie Gin färbt nicht
+const TINT=[[/blue cura/i,[10,105,215],5],[/grenadine/i,[200,20,45],5],[/cola\b(?!da)/i,[70,30,14],5],[/red orange/i,[226,69,43],2],
+  [/brauner rum/i,[196,120,50],1],[/apricot/i,[222,145,65],1],[/mara[ck]uja/i,[247,170,40],2],[/mango/i,[255,170,45],2],[/orange(?!.*(likör|liqueur))/i,[255,165,35],2],
+  [/ananas/i,[255,224,110],1.6],[/grapefruit/i,[247,178,140],1.3],[/kokos|coconut|sahne|milch/i,[255,249,236],1.6],[/ginger ale/i,[236,218,165],.5],[/zitron|limett|lemon/i,[240,241,170],.6],[/cranberry|kirsch|erdbeer|himbeer/i,[200,35,60],3],[/minze/i,[150,200,110],1]];
+function colors(r){
+  const mixed=skip=>{
+    // Wie Farbe im Glas, nicht wie Licht: Blau und Gelb ergeben Grün
+    let w=0, c=[0,0,0];
+    for(const z of r.z){
+      const t=TINT.find(t=>t[0].test(z)); if(!t||skip?.test(z)) continue;
+      const m=z.match(/(\d+(?:[.,]\d+)?)\s*cl/i), cl=m?+m[1].replace(',','.'):/spritzer|tropfen|\bbl\b/i.test(z)?.5:8;
+      w+=cl*t[2]; t[1].forEach((v,i)=>c[i]+=cl*t[2]*Math.log(v));
+    }
+    return w?'#'+c.map(v=>Math.round(Math.exp(v/w)).toString(16).padStart(2,'0')).join(''):'#eef0dc';
+  };
+  const red=/grenadine/i, sinks=r.z.some(z=>red.test(z));
+  return sinks?[mixed(red),'#c8142d']:[mixed(),mixed()];
+}
+// Ein Glas in der Farbe des Drinks. wave: schwappt, extra: Limette, empty: noch nicht probiert
+function glass(r,{wave='',lime=false,empty=false}={}){
+  const [a,b]=r?colors(r):['#d9782d','#d9782d'], id='f'+(a+b).replace(/#/g,''), defs=document.getElementById('farben');
+  if(!empty&&!document.getElementById(id)) defs.insertAdjacentHTML('beforeend',`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stop-color="${a}"/><stop offset=".8" stop-color="${b}"/></linearGradient>`);
+  const liquid=wave?`<g class="pegel"><path class="saft welle" style="animation-delay:-${Date.now()%3200}ms" fill="url(#${id})" d="M0 3q6-4 12 0t12 0 12 0 12 0 12 0V36H0z"/></g>`:`<path fill="url(#${id})" d="M0 11h34v28H0z"/>`;
+  return `<svg class="glas${empty?' leeres':''}" viewBox="0 0 34 42" aria-hidden="true">${empty?'':`<g clip-path="url(#glasform)">${liquid}</g>`}<path class="rand" d="M4 5l3.4 34h19.2L30 5"/>${lime?'<g class="deko"><circle cx="28" cy="6" r="6" fill="#a9c94a" stroke="#4d7a1f" stroke-width="1.6"/><path d="M28 2v8M24.5 4l7 4M31.5 4l-7 4" stroke="#4d7a1f" stroke-width="1"/></g>':''}</svg>`;
+}
+// Der Stammdrink: Liebling, sonst was mindestens zweimal bestellt wurde. Nur wenn er gerade zu haben ist
+function usual(name){
+  const me=clip(name).toLowerCase(); if(!me||Date.now()-(+localStorage.getItem('immerAus')||0)<432e5) return null;
+  const n={}; orders.forEach(o=>{if(o.name.trim().toLowerCase()===me) n[o.drink]=(n[o.drink]||0)+1});
+  const top=Object.entries(n).filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1])[0]?.[0], d=favs[favId(me)]?.drink||top;
+  const r=d&&all().find(r=>r.n===d); return r&&!menu.off.includes(d)&&!missing(r).length?r:null;
+}
+// Barregal: welche Drinks der Karte der Gast schon hatte
+function shelf(name){
+  const me=clip(name).toLowerCase(), had=new Set(orders.filter(o=>me&&o.done&&o.name.trim().toLowerCase()===me).map(o=>o.drink));
+  const list=all().filter(r=>!menu.off.includes(r.n)), n=list.filter(r=>had.has(r.n)).length; if(!n) return '';
+  return `<details class="c regal" id="regal" ${shelfOpen?'open':''}><summary><div><h2>Dein Barregal</h2><div class="probe">${list.filter(r=>had.has(r.n)).slice(0,7).map(r=>glass(r)).join('')}</div></div><span class="wer">${n} von ${list.length}</span></summary><p>${n===list.length?'Du hast die ganze Karte probiert. Respekt!':'Gefüllt ist, was du schon probiert hast. Tippe auf ein leeres Glas, um den Drink zu sehen.'}</p><div class="bretter">${list.map(r=>`<button data-go="${esc(r.n)}" title="${esc(r.n)}" aria-label="${esc(r.n)}, ${had.has(r.n)?'schon probiert':'noch nicht probiert'}">${glass(r,{empty:!had.has(r.n)})}</button>`).join('')}</div></details>`;
+}
+let panelOpen=false, shelfOpen=false;
+app.addEventListener('toggle',e=>{if(e.target.id==='regal') shelfOpen=e.target.open},true);
 // Drinks, die Gäste gerade sehen. Ausverkaufte stehen am Ende
 function onCard(k){
   const l=sorted(all()).filter(r=>r.k===k&&!menu.off.includes(r.n)&&(k!=='Cocktail'||has(r))&&!(menu.outMode==='hide'&&missing(r).length));
@@ -1186,26 +1249,29 @@ function guestView(){
   // Nach einem Tag verschwinden alte Bestellungen aus dem Status, im Verlauf bleiben sie
   const time=m=>orders.find(o=>o.id===m.id)?.t??m.t??Date.now();
   const recent=mine.filter(o=>!o.rating&&!o.skip&&Date.now()-time(o)<864e5).slice(-5).reverse(), id=o=>esc(o.id);
-  const glas=o=>`<svg class="glas" viewBox="0 0 34 42" aria-hidden="true"><clipPath id="glas-${id(o)}"><path d="M5 7h24l-3 31H8z"/></clipPath><g clip-path="url(#glas-${id(o)})"><g class="pegel"><path class="saft welle" style="animation-delay:-${Date.now()%3200}ms" d="M0 3q6-4 12 0t12 0 12 0 12 0 12 0V44H0z"/></g></g><path class="rand" d="M4 5l3.4 34h19.2L30 5"/><g class="deko"><circle cx="28" cy="6" r="6" fill="#a9c94a" stroke="#4d7a1f" stroke-width="1.6"/><path d="M28 2v8M24.5 4l7 4M31.500 4l-7 4" stroke="#4d7a1f" stroke-width="1"/></g></svg>`;
+  const glas=o=>glass(all().find(r=>r.n===o.drink),{wave:true,lime:true});
   const row={
     fertig:o=>`<div class="c fertig" data-k="s-${id(o)}" data-state="fertig"><div class="mit">${glas(o)}<p><b>${esc(o.drink)}</b> ist fertig, bitte abholen!</p></div><button data-got="${id(o)}">Abgeholt</button></div>`,
     offen:o=>`<div class="c" data-k="s-${id(o)}" data-state="offen"><div class="mit">${glas(o)}<p><b>${esc(o.drink)}</b> ist in Arbeit</p></div><button data-cancel="${id(o)}">Stornieren</button></div>`,
     wie:o=>`<div class="c" data-k="s-${id(o)}" data-state="wie"><p>Wie war <b>${esc(o.drink)}</b>?</p><button class="zu" data-skip="${id(o)}" aria-label="${esc(o.drink)} nicht bewerten">${KREUZ}</button><div class="rate">${[3,2,1].map(v=>`<button data-rate="${v}" data-id="${id(o)}">${R[v].replace(' ','<br>')}</button>`).join('')}</div></div>`};
   const is=o=>!o.done?'offen':o.got?'wie':'fertig';
   const rows=['fertig','offen','wie'].flatMap(k=>recent.filter(o=>is(o)===k).map(row[k])).join('');
+  // Nichts unterwegs? Dann fragt die Bar wie bei Stammgästen
+  const name=localStorage.getItem('name')||'', u=!hist&&!recent.some(o=>is(o)!=='wie')&&!sending.size?usual(name):null;
+  const again=u?`<div class="c immer" data-k="s-immer"><div class="mit">${glass(u)}<p>Wie immer, <b>${esc(clip(name))}</b>?</p></div><button class="p" data-usual="${esc(u.n)}">${esc(u.n)}</button><button class="zu" data-nousual="1" aria-label="Heute nicht mehr vorschlagen">${KREUZ}</button></div>`:'';
   // Nach Mitteilungen erst fragen, wenn der Gast auf einen Drink wartet
-  const stand=rows?`<section class="stand" aria-label="Deine Bestellungen">${rows}${recent.some(o=>!o.done)?bell():''}</section>`:'';
+  const stand=rows||again?`<section class="stand" aria-label="Deine Bestellungen">${rows}${again}${recent.some(o=>!o.done)?bell():''}</section>`:'';
   const aktiv=onlyMine+!!sortBy;
   const filters=hist?'':'<nav class="seg" aria-label="Art">'+['Cocktail','Mocktail'].map(k=>`<button data-filter="${k}" class="${filter===k?'p':''}" aria-pressed="${filter===k}">${k}s</button>`).join('')+'</nav>'
     +(filter==='Cocktail'?tabs(Object.keys(S).map(k=>[k,SL[k]]),spirit,'spirit').replace('<nav>','<nav class="wisch" aria-label="Spirituose">'):'')
     +`<div class="panel" id="panel" ${panelOpen?'':'hidden'}><button data-mine="1" class="${onlyMine?'p':''}" aria-pressed="${onlyMine}">✓ Nur schon bestellte</button>${sortPicker()}${stylePicker()}</div>`;
   const card=r=>{
     const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
-    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
+    return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head">${photos[r.n]?'':glass(r)}<h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${r.z.map((z,i)=>`<span>${esc(z)}${i<r.z.length-1?' ·':''}</span>`).join(' ')}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
   return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
     +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
-    +`<main>${hist?'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
+    +`<main>${hist?shelf(name)+'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
 }
 // Vorschlag für einen Party-Code, gut vorzulesen und schwer zu erraten
 function newCode(){
@@ -1250,8 +1316,15 @@ function times(z,n){
   if(m) return m[1]+out(num(m[2]))+(m[4]?m[3]+out(num(m[4])):'')+m[5];
   return /^\s*[\d½¼¾]/.test(z)?n+'× '+z:z; // unbekannte Schreibweise, z. B. „1/2 Limette“
 }
+// Kurzer Rückblick auf die letzten 12 Stunden
+function evening(){
+  const l=orders.filter(o=>o.done&&Date.now()-o.t<432e5); if(l.length<2) return '';
+  const n={}; l.forEach(o=>n[o.drink]=(n[o.drink]||0)+1);
+  const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0], love=l.filter(o=>o.rating===3).length;
+  return `<p><b>${l.length} Drinks</b> heute${top[1]>1?`, am beliebtesten: <b>${esc(top[0])}</b> (${top[1]}×)`:''}${love?` · 😍 ${love}`:''}</p>`;
+}
 function ordersView(open,wait){
-  if(!open.length) return '<div class="c leer"><h2>Alles ausgeschenkt</h2><p>Neue Bestellungen erscheinen hier von selbst, mit Ton.</p><nav><button data-tab="qr">QR-Code für Gäste zeigen</button></nav></div>';
+  if(!open.length) return `<div class="c leer"><h2>Alles ausgeschenkt</h2>${evening()}<p>Neue Bestellungen erscheinen hier von selbst, mit Ton.</p><nav><button data-tab="qr">QR-Code für Gäste zeigen</button></nav></div>`;
   // Zusammengefasst wird nach Bestellnummer: Was später dazukommt, ändert die Mengen im Glas nicht mehr
   for(const [n,ids] of mix){const l=open.filter(o=>ids.has(o.id)); if(l.length<2) mix.delete(n)}
   const free=n=>wait.filter(o=>o.drink===n&&!mix.get(n)?.has(o.id)).length, seen=new Set();
@@ -1304,19 +1377,21 @@ app.addEventListener('click',async e=>{
     if(navigator.share) navigator.share({text}).catch(()=>{});
     else navigator.clipboard.writeText(text).then(()=>toast('Liste kopiert.'),()=>ask(text,'OK',false));
   }
-  if(d.order){
-    const name=await guestName(d.order+' bestellen?','Bestellen',true); if(!name) return;
-    const r=all().find(r=>r.n===d.order);
-    if(r&&missing(r).length){render(); return ask(d.order+' ist leider gerade ausverkauft.','OK',false)}
-    if(!r||menu.off.includes(d.order)){render(); return ask(d.order+' ist nicht mehr auf der Karte.','OK',false)}
+  const wish=d.order||d.usual;
+  if(wish){
+    const name=await guestName(wish+' bestellen?','Bestellen',true); if(!name) return;
+    const r=all().find(r=>r.n===wish);
+    if(r&&missing(r).length){render(); return ask(wish+' ist leider gerade ausverkauft.','OK',false)}
+    if(!r||menu.off.includes(wish)){render(); return ask(wish+' ist nicht mehr auf der Karte.','OK',false)}
     if(navigator.onLine===false) return ask('Du bist gerade offline. Bitte bestelle, sobald du wieder Internet hast.','OK',false);
-    if(sending.has(d.order)) return;
-    localStorage.setItem('name',name); sending.add(d.order); render();
+    if(sending.has(wish)) return;
+    const first=!orders.some(o=>o.name.trim().toLowerCase()===name.toLowerCase());
+    localStorage.setItem('name',name); sending.add(wish); render();
     const slow=setTimeout(()=>toast('⏳ Das Netz ist langsam. Deine Bestellung wird noch gesendet, bitte nicht nochmal bestellen.',15000),6000);
-    try{const id=await api.add({drink:d.order,name,done:false,t:Date.now()});
-      mine.push({id,drink:d.order,t:Date.now()}); localStorage.setItem('mine',JSON.stringify(mine));
-      toast('✅ '+d.order+' ist bestellt. Den Stand siehst du ganz oben.')}catch(x){fail(x)}
-    finally{clearTimeout(slow); sending.delete(d.order); render()}
+    try{const id=await api.add({drink:wish,name,done:false,t:Date.now()});
+      mine.push({id,drink:wish,t:Date.now()}); localStorage.setItem('mine',JSON.stringify(mine));
+      toast('✅ '+wish+' ist bestellt. '+(first?'Willkommen an der Hausbar, '+name+'!':'Den Stand siehst du ganz oben.'))}catch(x){fail(x)}
+    finally{clearTimeout(slow); sending.delete(wish); render()}
   }
   const meins=id=>mine.find(m=>m.id===id), merken=()=>{localStorage.setItem('mine',JSON.stringify(mine)); render()};
   if(d.got&&meins(d.got)){meins(d.got).got=true; merken()}
@@ -1326,6 +1401,11 @@ app.addEventListener('click',async e=>{
     if(navigator.onLine===false) return ask('Du bist gerade offline. Bitte sag an der Bar Bescheid.','OK',false);
     try{await api.cancel(m.id); mine=mine.filter(x=>x.id!==m.id); merken(); toast(m.drink+' ist storniert.')}
     catch(x){console.log(x.message); if(!meins(m.id)) mine.push(m); merken(); ask('Stornieren geht nicht mehr. Bitte sag an der Bar Bescheid.','OK',false)}
+  }
+  if(d.nousual){localStorage.setItem('immerAus',Date.now()); render()}
+  if(d.go){
+    const r=all().find(r=>r.n===d.go); if(!r) return;
+    filter=kind=r.k; spirit=''; onlyMine=false; document.getElementById('q').value=r.n; render(); scrollTo(0,0);
   }
   if(d.panel){panelOpen=!panelOpen; render(); if(panelOpen) motion.reveal(document.getElementById('panel'))}
   if(d.reset){document.getElementById('q').value=''; spirit=''; onlyMine=false; render()}
@@ -1367,7 +1447,10 @@ app.addEventListener('click',async e=>{
   if(d.shoot){photoFor=d.shoot;document.getElementById('file').click()}
   if(d.unshoot&&await ask('Foto entfernen?','Entfernen')) api.photo(d.unshoot,null);
   if(d.del&&await ask('Eintrag endgültig löschen?','Löschen')){removed.add(d.del); api.del(d.del)}
-  if(d.rate) api.rate(d.id,+d.rate);
+  if(d.rate){
+    api.rate(d.id,+d.rate);
+    toast({3:'😍 Das freut die Bar!',2:'🙂 Danke, ist notiert.',1:'👎 Danke für die Ehrlichkeit. Der nächste wird besser.'}[d.rate],3500);
+  }
   if(d.toggle){const i=menu.off.indexOf(d.toggle); i<0?menu.off.push(d.toggle):menu.off.splice(i,1); api.save(); render()}
   if(d.add){
     const n=val('rn').slice(0,60), z=val('rz').split('\n').map(x=>x.trim()).filter(Boolean);
