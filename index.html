@@ -261,7 +261,7 @@ body:has(.kopf) #deco svg{max-height:76px}
 .versteckt{border:2px dashed #8a8073}
 .versteckt :is(.photo,.zutaten){opacity:.7}
 .schmal{max-width:620px}
-.schmal .mystyle{justify-content:space-between;font-size:var(--t-text);margin:0}
+:is(.schmal,.einst) .mystyle{justify-content:space-between;font-size:var(--t-text);margin:0}
 .feld{display:block;margin:0 0 10px;font-size:var(--t-klein)}
 .feld :is(input,select,textarea){display:block;width:100%;margin-top:4px;font-size:var(--t-text)}
 .gruppen{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
@@ -309,6 +309,50 @@ small{font-size:var(--t-klein)}
 .bon ul{list-style:none;padding:0}
 .bon li{display:flex;gap:.55em}
 .bon .menge{flex:none;width:2.9em;text-align:right;font-weight:600;white-space:nowrap}
+/* Raum. eng: gehört zusammen · nah: gleiche Gruppe · normal: Kacheln untereinander · gruppe: neuer Abschnitt */
+:root{--r-eng:4px;--r-nah:8px;--r-normal:12px;--r-gruppe:20px}
+.c>:last-child,.c>form:last-child>:last-child{margin-bottom:0}
+.c>nav:last-child{margin-bottom:0}
+.g .c>.ratings:last-child{margin:0}
+/* Gäste: Status, Bedienung und Karte sind drei klare Abschnitte */
+.stand{margin-bottom:var(--r-gruppe);grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.guest aside{margin-bottom:var(--r-gruppe)}
+.guest .wisch{margin-top:var(--r-nah);margin-bottom:0}
+.guest .panel{margin:var(--r-normal) 0 0}
+.guest h2.gross{margin:0 0 var(--r-normal)}
+/* Bewertung gehört zum Rezept: eine Linie trennt, die zweite war zu viel */
+.ratings details{border-bottom:0;margin:0 0 var(--r-eng)}
+.ratings:empty{display:none}
+.unten{margin-top:var(--r-nah)}
+/* Kacheln verschieden hoher Länge ohne Löcher: Spalten statt Raster */
+.personen,.gruppen,.shop,.einst{display:block;column-gap:var(--r-normal)}
+.personen{columns:310px}.gruppen,.einst{columns:380px}.shop{columns:230px}
+:is(.personen,.gruppen,.shop,.einst)>.c{break-inside:avoid;margin:0 0 var(--r-normal)}
+.personen li:last-child{padding-bottom:0}
+.shop label{padding:7px 0;box-sizing:border-box;line-height:1.25}
+.shop label:last-child{padding-bottom:0;min-height:38px}
+/* Bar: volle Breite, Karten breit genug für den Drinknamen */
+body:has(.kopf){max-width:1440px}
+.bons{grid-template-columns:repeat(auto-fill,minmax(min(100%,296px),1fr))}
+.kopf{margin-bottom:16px}
+.leiste{margin-bottom:16px}
+.leiste p{margin:0;flex:1 1 260px}
+.leiste button{border-radius:12px}
+.qrseite{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;max-width:960px}
+.qrseite .c{margin:0}
+.qrseite .zeigen{text-align:center}
+.qrseite #qr{display:inline-block;padding:16px;background:#fff;border-radius:12px}
+.qrseite #qr :is(img,canvas){max-width:100%;height:auto}
+@media(min-width:800px){
+.guest{grid-template-rows:58px auto 1fr}
+.guest aside{margin-bottom:0}
+.guest .tabs{flex-direction:row;gap:6px;margin-bottom:16px;padding:4px;border-radius:14px;background:#8882}
+.guest .tabs button{min-width:0;min-height:44px;padding:8px 6px;background:none}
+.guest .tabs .on{background:#fff;box-shadow:0 1px 3px #0003}
+[data-style] .guest .tabs{background:var(--card)}
+[data-style] .guest .tabs .on{background:var(--soft);box-shadow:none}
+.guest .panel{margin:16px 0 0;padding:16px 0 0;border:0;border-top:1px solid #8884;border-radius:0}
+}
 </style></head><body>
 <div id="snow" aria-hidden="true"></div><div id="deco" aria-hidden="true"></div>
 <dialog id="crop" aria-labelledby="croptitel"><div class="cropkopf"><button id="cropno">Abbrechen</button><h2 id="croptitel" tabindex="-1" autofocus></h2><button class="p" id="cropok">Fertig</button></div>
@@ -685,7 +729,7 @@ function render(){
   if(keep&&/[#[]/.test(keep)) app.querySelector(keep)?.focus({preventScroll:true});
   motion.after(old);
   const q=document.getElementById('qr');
-  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,'')+(q.dataset.code?'#code='+encodeURIComponent(q.dataset.code):''),width:280,height:280})},
+  if(q) loadQR().then(()=>{if(q.isConnected&&!q.firstChild) new QRCode(q,{text:location.href.split(/[#?]/)[0].replace(/bar(\.html)?$/,'')+(q.dataset.code?'#code='+encodeURIComponent(q.dataset.code):''),width:300,height:300})},
     ()=>q.textContent='Der QR-Code konnte nicht geladen werden.');
 }
 // Bewegung. Die Seite wird bei jeder Änderung neu aufgebaut, deshalb hier der Vergleich vorher/nachher:
@@ -1081,14 +1125,14 @@ function shopList(drinks=all().filter(r=>!menu.off.includes(r.n))){
 function shopView(){
   const list=shopList(), n=all().filter(r=>!menu.off.includes(r.n)).length;
   if(!list.length) return '<p>Keine aktiven Drinks.</p>';
-  return `<p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><nav><button class="p" data-share="1">📤 Fehlendes teilen</button><button data-clearhave="1">Alle Haken entfernen</button></nav><div class="shop">`
+  return `<div class="leiste"><p>Zutaten für ${n} aktive Drinks. Abhaken, was schon da ist.</p><button data-clearhave="1">Alle Haken entfernen</button><button class="p" data-share="1">📤 Fehlendes teilen</button></div><div class="shop">`
     +GROUPS.map((g,i)=>{const l=list.filter(x=>group(x)===i);return l.length?`<div class="c"><h2>${g}</h2>${l.map(x=>`<label><input type="checkbox" data-have="${esc(x)}" ${have.has(x.toLowerCase())&&!isOut(x)?'checked':''}><span>${esc(x)}${isOut(x)?' <b>(leer)</b>':''}</span></label>`).join('')}</div>`:''}).join('')+'</div>';
 }
 // Sicherung: alles aus der Datenbank als eine JSON-Datei
 let restoring=false;
 const count=(n,one,many)=>n+' '+(n===1?one:many);
 function settingsView(){
-  return '<div class="schmal"><div class="c"><h2>Aussehen</h2><label class="mystyle">Style für alle <select data-barstyle>'
+  return '<div class="einst"><div class="c"><h2>Aussehen</h2><label class="mystyle">Style für alle <select data-barstyle>'
     +Object.entries(STYLES).map(([k,l])=>`<option value="${k}" ${(menu.style||'')===k?'selected':''}>${l}</option>`).join('')+'</select></label><p>Gäste können auf ihrem Handy einen eigenen Style wählen.</p></div>'
     +backupView()+(api.logout?'<div class="c"><h2>Abmelden</h2><p>Dieses Gerät bekommt danach keine Mitteilungen über Bestellungen mehr.</p><button class="f" data-logout="1">Abmelden</button></div>':'')+'</div>';
 }
@@ -1232,8 +1276,7 @@ function guestView(){
   const card=r=>{
     const leer=missing(r), n=esc(r.n), weg=sending.has(r.n);
     return `<div class="c${leer.length?' soldout':''}" data-k="d-${n}" data-s="${esc(r.n+' '+r.z.join(' '))}"><div class="head"><h2>${n}</h2><button class="heart" data-fav="${n}">${HERZ}</button></div>${leer.length?`<p class="sold">Leer: ${leer.map(esc).join(', ')}</p>`:''}<p class="fav"></p>${img(r.n)}<p class="zutaten">${line(r)}</p><div class="ratings"></div><div class="unten"><button class="p f" data-order="${n}" ${leer.length||weg?'disabled':''}>${leer.length?'Ausverkauft':weg?'Wird gesendet …':'Bestellen'}</button>${photos[r.n]?'':`<button class="foto" data-shoot="${n}" aria-label="Foto für ${n} hinzufügen" title="Foto hinzufügen">${KAMERA}</button>`}</div></div>`};
-  return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside><div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
-    +`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`
+  return `<div class="guest"><h1>🍹 Hausbar</h1>${stand}<aside>`+`<nav class="tabs" aria-label="Seiten"><button data-page="menu" class="${hist?'':'on'}" ${hist?'':'aria-current="page"'}>🍹 Karte</button><button data-filter="history" class="${hist?'on':''}" ${hist?'aria-current="page"':''}>🕘 Verlauf</button></nav>`+`<div class="zeile"><label for="name">Name</label><input id="name" placeholder="Dein Name" maxlength="30" autocomplete="given-name" value="${esc(localStorage.getItem('name')||'')}"></div>`
     +`<div class="zeile suche"><label for="q">Suche</label><input id="q" type="search" placeholder="${hist?'🔍 Name oder Drink':'🔍 Drink, Zutat'}">${hist?'':`<button data-panel="1" aria-expanded="${panelOpen}" aria-controls="panel" aria-label="Optionen${aktiv?', '+aktiv+' aktiv':''}">${REGLER}Optionen${aktiv?' ('+aktiv+')':''}</button>`}</div>${filters}</aside>`
     +`<main>${hist?'<h2 class="gross">Verlauf</h2>'+historyView(false):'<div class="g">'+onCard(filter).map(card).join('')+'</div>'}<div id="none" class="c leer" hidden></div></main></div>`;
 }
@@ -1244,13 +1287,13 @@ function newCode(){
   return w[z[0]%16]+'-'+w[z[1]%16]+'-'+(1000+z[2]%9000);
 }
 function qrView(){
-  if(!api.setCode) return '<p>Gäste scannen diesen Code:</p><div id="qr" style="background:#fff;padding:16px;display:inline-block"></div>';
+  if(!api.setCode) return '<div class="qrseite"><div class="c zeigen"><h2>Gäste scannen diesen Code</h2><div id="qr"></div></div></div>';
   if(access.error) return '<p><b>Der Party-Code kann nicht gelesen werden.</b> Bitte zuerst die neuen Firestore-Regeln veröffentlichen, siehe ANLEITUNG-ZUGANG.md.</p>';
   if(!access.loaded) return '<p>⏳ Wird geladen …</p>';
   const c=access.next?null:access.code;
-  return (c?`<p>Gäste scannen diesen Code:</p><div id="qr" data-code="${esc(c)}" style="background:#fff;padding:16px;display:inline-block"></div><p>Zum Eintippen: <b>${esc(c)}</b></p>`
-    :'<p><b>Es gibt noch keinen gültigen Party-Code.</b> Ohne Code kommen keine Gäste herein.</p>')
-    +`<div class="c schmal"><h2>${c?'Neuer Party-Code':'Party-Code festlegen'}</h2>${c?'<p>Danach gelten alte QR-Codes nicht mehr. Wer gerade angemeldet ist, bleibt es noch bis zu einer Stunde.</p>':''}<input id="newcode" class="f" aria-label="Neuer Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" value="${esc(access.next||newCode())}"><button class="p f" data-setcode="1">${c?'Code ändern':'Code festlegen'}</button></div>`;
+  return '<div class="qrseite">'+(c?`<div class="c zeigen"><h2>Gäste scannen diesen Code</h2><div id="qr" data-code="${esc(c)}"></div><p class="lage">Zum Eintippen:<br><b>${esc(c)}</b></p></div>`
+    :'<div class="c"><h2>Noch kein Party-Code</h2><p>Ohne Code kommen keine Gäste herein.</p></div>')
+    +`<div class="c"><h2>${c?'Neuer Party-Code':'Party-Code festlegen'}</h2>${c?'<p>Danach gelten alte QR-Codes nicht mehr. Wer gerade angemeldet ist, bleibt es noch bis zu einer Stunde.</p>':''}<input id="newcode" class="f" aria-label="Neuer Party-Code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" value="${esc(access.next||newCode())}"><button class="p f" data-setcode="1">${c?'Code ändern':'Code festlegen'}</button></div></div>`;
 }
 function barView(){
   if(!authReady) return '<h1>Bar</h1><p>Lädt …</p>';
@@ -1302,7 +1345,7 @@ function ordersView(open,wait){
       return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${l.length}× ${n}</h2>${sinceTag(o.t)}</div><p class="wem">für ${[...names].map(([a,c])=>`<b>${esc(a)}</b>${c>1?' ('+c+'×)':''}`).join(', ')}</p><p class="mehr">Mengen für ${l.length} zusammen:</p>${r?list({z:r.z.map(z=>times(z,l.length))}):'<ul></ul>'}${gone?`${undo(o.id)}<button class="f" data-undoneall="${n}">↩️ Rückgängig</button>`:`<button class="p f" data-doneall="${n}">Alle ${l.length} fertig</button><button class="f" data-unmix="${n}">Wieder einzeln</button>`}</div>`;
     }
     return `<div class="c bon" data-k="b-${esc(o.id)}"><div class="oben"><h2>${n}</h2>${sinceTag(o.t)}</div><p class="wem">für <b>${esc(o.name)}</b></p>${r?list(r):'<ul></ul>'}${weg?`${undo(o.id)}<button class="f" data-undone="${esc(o.id)}">↩️ Rückgängig</button>`:`<button class="p f" data-done="${esc(o.id)}">Fertig</button>${k>1?`<button class="f" data-mix="${n}">${k}× offen: zusammen mixen</button>`:''}`}</div>`};
-  return (wait.length?`<p class="lage"><b>${wait.length} offen</b>, die älteste <span data-seit="${Number(wait[0].t)||0}">${since(wait[0].t)}</span></p>`:'')+'<div class="g">'+open.map(card).join('')+'</div>';
+  return (wait.length?`<p class="lage"><b>${wait.length} offen</b>, die älteste <span data-seit="${Number(wait[0].t)||0}">${since(wait[0].t)}</span></p>`:'')+'<div class="g bons">'+open.map(card).join('')+'</div>';
 }
 function recipesView(){
   const form=newOpen?'<div class="c schmal"><h2>Neues Rezept</h2><label class="feld">Name<input id="rn" maxlength="60"></label><label class="feld">Art<select id="rk"><option>Cocktail</option><option>Mocktail</option></select></label><label class="feld">Zutaten, eine pro Zeile<textarea id="rz" rows="5" placeholder="4 cl Gin"></textarea></label><div class="aktionen"><button data-newrecipe="1">Abbrechen</button><button class="p" data-add="1">Speichern</button></div></div>':'';
